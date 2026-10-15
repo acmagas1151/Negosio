@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Negosio.Application.Abstractions;
 using Negosio.Application.Common;
 using Negosio.Domain.Entities;
+using Negosio.Domain.Enums;
 
 namespace Negosio.Application.Branches;
 
@@ -10,17 +11,20 @@ public sealed class BranchManagementService : IBranchManagementService
 {
     private readonly ITenantDbContext _db;
     private readonly ICurrentUser _currentUser;
+    private readonly IBranchAccessResolver _branchAccess;
     private readonly IValidator<CreateBranchRequest> _createValidator;
     private readonly IValidator<UpdateBranchRequest> _updateValidator;
 
     public BranchManagementService(
         ITenantDbContext db,
         ICurrentUser currentUser,
+        IBranchAccessResolver branchAccess,
         IValidator<CreateBranchRequest> createValidator,
         IValidator<UpdateBranchRequest> updateValidator)
     {
         _db = db;
         _currentUser = currentUser;
+        _branchAccess = branchAccess;
         _createValidator = createValidator;
         _updateValidator = updateValidator;
     }
@@ -76,6 +80,34 @@ public sealed class BranchManagementService : IBranchManagementService
         return await GetAsync(id, cancellationToken);
     }
 
+    /// <summary>
+    /// Full replacement of a branch's RestoPOS service-type flags. Enforces the role check itself — Owner/Admin/
+    /// Manager only — rather than relying solely on the endpoint's <c>RestoServiceSettingsManage</c> policy, matching
+    /// how every Resto authorization resolver checks its own role first. <see cref="IBranchAccessResolver"/> then
+    /// scopes the write: Owner/Admin may target any existing branch, a Manager only their own (403 otherwise).
+    /// </summary>
+    public async Task<BranchDto> UpdateRestoServiceTypesAsync(
+        Guid id, UpdateBranchRestoServiceTypesRequest request, CancellationToken cancellationToken = default)
+    {
+        var tenantId = RequireTenant();
+
+        if (_currentUser.Role is not (UserRole.Owner or UserRole.Admin or UserRole.Manager))
+        {
+            throw new ForbiddenAppException(ErrorCodes.Forbidden, "This role cannot configure Resto service types.");
+        }
+
+        var branchId = await _branchAccess.ResolveTargetBranchAsync(id, allowInactive: true, cancellationToken);
+
+        var branch = await _db.Branches
+            .SingleOrDefaultAsync(b => b.TenantId == tenantId && b.Id == branchId, cancellationToken)
+            ?? throw new NotFoundException(ErrorCodes.BranchNotFound, "Branch not found.");
+
+        branch.ConfigureRestoServiceTypes(request.SupportsPayAsYouOrder, request.SupportsBillOut);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return await GetAsync(branchId, cancellationToken);
+    }
+
     public async Task<BranchDto> DeactivateAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var tenantId = RequireTenant();
@@ -123,7 +155,7 @@ public sealed class BranchManagementService : IBranchManagementService
             b.Id, b.Name, b.Code, b.AddressLine1, b.AddressLine2, b.City, b.Province, b.PostalCode,
             b.IsActive, b.CreatedAtUtc,
             _db.Users.Count(u => u.BranchId == b.Id && u.IsActive),
-            b.ContactNumber);
+            b.ContactNumber, b.SupportsPayAsYouOrder, b.SupportsBillOut);
 
     private Guid RequireTenant()
     {

@@ -49,6 +49,15 @@ public sealed class BranchesController : ControllerBase
         Guid id, [FromBody] UpdateBranchRequest request, CancellationToken cancellationToken)
         => Ok(await _management.UpdateAsync(id, request, cancellationToken));
 
+    /// <summary>Full replacement of the branch's RestoPOS service-type flags. Both fields are required in the
+    /// body — omitting one is a 400, never a silent disable of the flag left out.</summary>
+    [HttpPut("{id:guid}/resto-service-types")]
+    [Authorize(Policy = AuthorizationPolicies.RestoServiceSettingsManage)]
+    [ProducesResponseType(typeof(BranchDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<BranchDto>> UpdateRestoServiceTypes(
+        Guid id, [FromBody] UpdateBranchRestoServiceTypesRequest request, CancellationToken cancellationToken)
+        => Ok(await _management.UpdateRestoServiceTypesAsync(id, request, cancellationToken));
+
     [HttpPost("{id:guid}/deactivate")]
     [Authorize(Policy = AuthorizationPolicies.BranchManage)]
     [ProducesResponseType(typeof(BranchDto), StatusCodes.Status200OK)]

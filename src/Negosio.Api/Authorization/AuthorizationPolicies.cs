@@ -73,6 +73,29 @@ public static class AuthorizationPolicies
     /// cancellation/conversion ever needed its own gate.</summary>
     public const string FulfillmentCancel = "FulfillmentCancel";
 
+    // ---- RestoPOS ----
+
+    /// <summary>Void a RestoPOS item that has already been released to the kitchen — every POS role may attempt
+    /// one; RestoItemVoidAuthorizationResolver (service-enforced) then requires Owner/Admin/Manager, a direct
+    /// RestoItemVoid grant, or approval. Voiding a never-released (Draft) item needs no special permission and
+    /// skips the resolver entirely (design spec 8.1) — this policy still gates the endpoint, matching
+    /// FulfillmentCancel's rationale: a sensitive, resolver-governed action gets its own named, pinned gate even
+    /// though today's role set is identical to PosOperate.</summary>
+    public const string RestoItemVoid = "RestoItemVoid";
+
+    /// <summary>Cancel an unsent (no round released) RestoPOS order — same shape as RestoItemVoid above, governed
+    /// by RestoOrderCancelAuthorizationResolver.</summary>
+    public const string RestoOrderCancel = "RestoOrderCancel";
+
+    /// <summary>Close a released RestoPOS order unpaid (walkout) — same shape as RestoItemVoid above, governed by
+    /// RestoUnpaidCloseAuthorizationResolver.</summary>
+    public const string RestoUnpaidClose = "RestoUnpaidClose";
+
+    /// <summary>Configure which RestoPOS service types (Pay-as-you-order / Bill-Out) a branch accepts — Owner/Admin
+    /// any branch, Manager their own branch only (service-enforced via IBranchAccessResolver, same pattern as
+    /// ReceiptSettingsManage).</summary>
+    public const string RestoServiceSettingsManage = "RestoServiceSettingsManage";
+
     private static readonly UserRole[] OwnerAdmin = [UserRole.Owner, UserRole.Admin];
     private static readonly UserRole[] ManagementRoles = [UserRole.Owner, UserRole.Admin, UserRole.Manager];
     private static readonly UserRole[] PosRoles = [UserRole.Owner, UserRole.Admin, UserRole.Manager, UserRole.Cashier];
@@ -147,6 +170,22 @@ public static class AuthorizationPolicies
         options.AddPolicy(RegisterForceClose, policy =>
             policy.RequireAuthenticatedUser()
                   .RequireClaim(JwtTokenGenerator.RoleClaimType, RoleNames(OwnerAdmin)));
+
+        options.AddPolicy(RestoItemVoid, policy =>
+            policy.RequireAuthenticatedUser()
+                  .RequireClaim(JwtTokenGenerator.RoleClaimType, RoleNames(PosRoles)));
+
+        options.AddPolicy(RestoOrderCancel, policy =>
+            policy.RequireAuthenticatedUser()
+                  .RequireClaim(JwtTokenGenerator.RoleClaimType, RoleNames(PosRoles)));
+
+        options.AddPolicy(RestoUnpaidClose, policy =>
+            policy.RequireAuthenticatedUser()
+                  .RequireClaim(JwtTokenGenerator.RoleClaimType, RoleNames(PosRoles)));
+
+        options.AddPolicy(RestoServiceSettingsManage, policy =>
+            policy.RequireAuthenticatedUser()
+                  .RequireClaim(JwtTokenGenerator.RoleClaimType, RoleNames(ManagementRoles)));
 
         return options;
     }

@@ -55,12 +55,14 @@ public sealed class RestoOrdersController : ControllerBase
         => Ok(await _orders.AddItemAsync(id, request, cancellationToken));
 
     [HttpPost("{id:guid}/items/{itemId:guid}/void")]
+    [Authorize(Policy = AuthorizationPolicies.RestoItemVoid)]
     [ProducesResponseType(typeof(RestoOrderDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<RestoOrderDto>> VoidItem(
         Guid id, Guid itemId, [FromBody] VoidRestoItemRequest request, CancellationToken cancellationToken)
         => Ok(await _orders.VoidItemAsync(id, itemId, request, cancellationToken));
 
     [HttpPost("{id:guid}/cancel")]
+    [Authorize(Policy = AuthorizationPolicies.RestoOrderCancel)]
     [ProducesResponseType(typeof(RestoOrderDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<RestoOrderDto>> Cancel(Guid id, [FromBody] CancelRestoOrderRequest request, CancellationToken cancellationToken)
         => Ok(await _orders.CancelAsync(id, request, cancellationToken));
@@ -71,6 +73,7 @@ public sealed class RestoOrdersController : ControllerBase
         => Ok(await _settlement.SettleAsync(id, request, cancellationToken));
 
     [HttpPost("{id:guid}/unpaid-close")]
+    [Authorize(Policy = AuthorizationPolicies.RestoUnpaidClose)]
     [ProducesResponseType(typeof(RestoOrderDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<RestoOrderDto>> UnpaidClose(Guid id, [FromBody] UnpaidCloseRestoOrderRequest request, CancellationToken cancellationToken)
         => Ok(await _settlement.UnpaidCloseAsync(id, request, cancellationToken));
