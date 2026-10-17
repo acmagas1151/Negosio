@@ -96,9 +96,16 @@ public static class AuthorizationPolicies
     /// ReceiptSettingsManage).</summary>
     public const string RestoServiceSettingsManage = "RestoServiceSettingsManage";
 
+    /// <summary>KDS ticket polling and the ack/ready/served transitions (design spec O9) — a pure role check, no
+    /// resolver: spec 8.5 makes this role-level capability, not a grant-or-approval action like the three policies
+    /// above. Includes KitchenStaff (the point of the role existing) plus every PosRoles member, so a small
+    /// location can run the kitchen screen from the same staff who work the till.</summary>
+    public const string KdsOperate = "KdsOperate";
+
     private static readonly UserRole[] OwnerAdmin = [UserRole.Owner, UserRole.Admin];
     private static readonly UserRole[] ManagementRoles = [UserRole.Owner, UserRole.Admin, UserRole.Manager];
     private static readonly UserRole[] PosRoles = [UserRole.Owner, UserRole.Admin, UserRole.Manager, UserRole.Cashier];
+    private static readonly UserRole[] KdsRoles = [UserRole.Owner, UserRole.Admin, UserRole.Manager, UserRole.Cashier, UserRole.KitchenStaff];
 
     public static AuthorizationOptions AddNegosioPolicies(this AuthorizationOptions options)
     {
@@ -186,6 +193,10 @@ public static class AuthorizationPolicies
         options.AddPolicy(RestoServiceSettingsManage, policy =>
             policy.RequireAuthenticatedUser()
                   .RequireClaim(JwtTokenGenerator.RoleClaimType, RoleNames(ManagementRoles)));
+
+        options.AddPolicy(KdsOperate, policy =>
+            policy.RequireAuthenticatedUser()
+                  .RequireClaim(JwtTokenGenerator.RoleClaimType, RoleNames(KdsRoles)));
 
         return options;
     }

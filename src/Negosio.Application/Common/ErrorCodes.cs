@@ -135,6 +135,7 @@ public static class ErrorCodes
     public const string RestoReleaseSaleNotCompleted = "RESTO_RELEASE_SALE_NOT_COMPLETED";
     public const string RestoRequiredModifierMissing = "RESTO_REQUIRED_MODIFIER_MISSING";
     public const string RestoModifierSelectionInvalid = "RESTO_MODIFIER_SELECTION_INVALID";
+    public const string RestoKdsTransitionConflict = "RESTO_KDS_TRANSITION_CONFLICT";
 
     // ---- Delivery receipts ----
     public const string DeliveryReceiptNotFound = "DELIVERY_RECEIPT_NOT_FOUND";
