@@ -449,7 +449,7 @@ Out of scope: controllers and endpoints beyond what is needed for tests, the KDS
 
 **M5 — KDS.** Polling read API, station filtering, O9 endpoints with the conditional-update guard from Section 6.3.
 
-**M6 — Reporting and receipts.** Additive Resto report methods; test proving the existing KPI reports include Resto sales unchanged; receipt modifier rendering per D5.
+**M6 — Reporting and receipts.** Additive Resto report methods; test proving the existing KPI reports include Resto sales unchanged; receipt modifier rendering per D5. *Status (2026-10-17): implemented and verified on branch `resto_pos_m6`, uncommitted - see `docs/superpowers/plans/2026-10-17-restopos-m6-reporting-receipts.md`. D5 resolved: modifier lines shown, labelled "incl. +X/unit". Waste cost and the `RestoOrders.SaleId` unique index remain deferred.*
 
 **M7 — Frontend.** Menu and modifier picker, order taking and table list, bill and settlement screen, unpaid-closure screen, KDS view, Return hidden for Resto sales, Staff Permissions additions for the three new permissions.
 

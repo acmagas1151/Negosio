@@ -419,6 +419,108 @@ public sealed record CashierPerformanceResultDto(
     DateTime ToUtc,
     IReadOnlyList<CashierPerformanceRowDto> Rows);
 
+// ---- RestoPOS reports (additive; Resto sales are ordinary Sale rows, so every report above already includes them) ----
+
+/// <summary>Filter for the three RestoPOS reports. Deliberately branch + period only: unpaid closures and
+/// waste cannot honor a register or cashier filter reliably, and silently ignoring a filter would mislead.</summary>
+public sealed record RestoReportFilter(
+    ReportPeriod Period,
+    DateOnly? FromDate,
+    DateOnly? ToDate,
+    Guid? BranchId);
+
+/// <summary><see cref="RestoReportFilter"/> plus paging, for the two list reports.</summary>
+public sealed record RestoPagedReportQuery(
+    ReportPeriod Period,
+    DateOnly? FromDate,
+    DateOnly? ToDate,
+    Guid? BranchId,
+    int Page = 1,
+    int PageSize = PagedResult<RestoUnpaidClosureRowDto>.DefaultPageSize);
+
+/// <summary>Which bucket a Resto sale is attributed to. <see cref="Unattributed"/> holds a Resto sale whose
+/// RestoOrder link is missing or duplicated (the schema does not enforce one order per sale), so a broken
+/// link can never remove revenue from the report.</summary>
+public enum RestoSalesAttribution
+{
+    PayAsYouOrder = 1,
+    BillOut = 2,
+    Unattributed = 3,
+}
+
+/// <summary>Sales figures use the Overview's definitions: gross = Σ Subtotal, discounts = Σ DiscountTotal,
+/// net = Σ GrandTotal, all for non-voided sales created in range; transactions count Sale rows only. Voided
+/// figures are attributed to <c>VoidedAtUtc</c> and never folded into the sale-side figures.</summary>
+public sealed record RestoSalesKpiDto(
+    decimal GrossSales,
+    decimal Discounts,
+    decimal Tax,
+    decimal NetSales,
+    int Transactions,
+    decimal AverageBill,
+    decimal ItemsSold,
+    int VoidedSalesCount,
+    decimal VoidedSalesValue);
+
+public sealed record RestoServiceTypeSalesDto(RestoSalesAttribution ServiceType, RestoSalesKpiDto Kpis);
+
+public sealed record RestoSalesIntegrityDto(int MissingOrderLinkSales, int DuplicateOrderLinkSales);
+
+public sealed record RestoSalesReportDto(
+    DateTime FromUtc,
+    DateTime ToUtc,
+    RestoSalesKpiDto Totals,
+    IReadOnlyList<RestoServiceTypeSalesDto> ByServiceType,
+    IReadOnlyList<PaymentMethodBreakdownDto> PaymentMethods,
+    RestoSalesIntegrityDto IntegrityIssues);
+
+/// <summary><see cref="UnpaidBillValue"/> = Σ frozen NetAmount of the order's non-voided items in released
+/// rounds (what the guest owed). It is never revenue and never a payment.</summary>
+public sealed record RestoUnpaidClosureRowDto(
+    Guid OrderId,
+    Guid BranchId,
+    string BranchName,
+    string? TableName,
+    string? DisplayLabel,
+    DateTime ClosedAtUtc,
+    string ClosedByName,
+    string? ApprovedByName,
+    string? Reason,
+    int ReleasedItemCount,
+    int ConsumedItemCount,
+    decimal UnpaidBillValue);
+
+public sealed record RestoUnpaidClosureTotalsDto(int ClosureCount, decimal UnpaidBillValue);
+
+public sealed record RestoUnpaidClosureReportDto(
+    DateTime FromUtc,
+    DateTime ToUtc,
+    RestoUnpaidClosureTotalsDto Totals,
+    PagedResult<RestoUnpaidClosureRowDto> Page);
+
+/// <summary>One (branch, product variant) pair. Quantities are only meaningful within one variant — the
+/// domain has no unit of measure, so there is deliberately no cross-variant total.</summary>
+public sealed record RestoWasteRowDto(
+    Guid BranchId,
+    string BranchName,
+    Guid ProductVariantId,
+    string ProductName,
+    string? VariantName,
+    decimal ItemVoidQuantity,
+    decimal ClosureQuantity,
+    decimal TotalQuantity);
+
+public sealed record RestoWasteTotalsDto(int MovementCount, int ItemVoidMovements, int ClosureMovements);
+
+/// <summary><see cref="Scope"/> is always <c>InventoryTrackedProductsOnly</c>: waste is a stock movement, and
+/// untracked products never produce one.</summary>
+public sealed record RestoWasteReportDto(
+    DateTime FromUtc,
+    DateTime ToUtc,
+    string Scope,
+    RestoWasteTotalsDto Totals,
+    PagedResult<RestoWasteRowDto> Page);
+
 public interface IReportsService
 {
     Task<ReportsOverviewDto> GetOverviewAsync(ReportFilter filter, CancellationToken cancellationToken = default);
@@ -441,4 +543,10 @@ public interface IReportsService
         RegisterSessionReconciliationQuery query, CancellationToken cancellationToken = default);
 
     Task<CashierPerformanceResultDto> GetCashierPerformanceAsync(ReportFilter filter, CancellationToken cancellationToken = default);
+
+    Task<RestoSalesReportDto> GetRestoSalesAsync(RestoReportFilter filter, CancellationToken cancellationToken = default);
+
+    Task<RestoUnpaidClosureReportDto> GetRestoUnpaidClosuresAsync(RestoPagedReportQuery query, CancellationToken cancellationToken = default);
+
+    Task<RestoWasteReportDto> GetRestoWasteAsync(RestoPagedReportQuery query, CancellationToken cancellationToken = default);
 }

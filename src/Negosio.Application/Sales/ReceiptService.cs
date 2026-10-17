@@ -62,9 +62,13 @@ public sealed class ReceiptService : IReceiptService
             .ToArray();
         var businessAddress = addressParts.Length > 0 ? string.Join(", ", addressParts) : null;
 
+        var modifiersByItem = await SaleModifierLoader.LoadAsync(_db, tenantId, sale.Items.Select(i => i.Id).ToList(), cancellationToken);
+
         var lines = sale.Items
             .OrderBy(i => i.CreatedAtUtc)
-            .Select(i => new ReceiptLineDto(i.ProductNameSnapshot, i.VariantNameSnapshot, i.Quantity, i.UnitPrice, i.NetAmount))
+            .Select(i => new ReceiptLineDto(
+                i.ProductNameSnapshot, i.VariantNameSnapshot, i.Quantity, i.UnitPrice, i.NetAmount,
+                SaleModifierLoader.For(modifiersByItem, i.Id)))
             .ToList();
 
         var payments = sale.Payments

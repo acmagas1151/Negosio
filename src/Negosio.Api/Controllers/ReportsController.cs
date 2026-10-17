@@ -77,6 +77,24 @@ public sealed class ReportsController : ControllerBase
         [FromQuery] RegisterSessionReconciliationQuery query, CancellationToken cancellationToken)
         => Ok(await _reports.GetRegisterSessionReconciliationAsync(query, cancellationToken));
 
+    [HttpGet("resto/sales")]
+    [ProducesResponseType(typeof(RestoSalesReportDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<RestoSalesReportDto>> RestoSales(
+        [FromQuery] RestoReportFilter filter, CancellationToken cancellationToken)
+        => Ok(await _reports.GetRestoSalesAsync(filter, cancellationToken));
+
+    [HttpGet("resto/unpaid-closures")]
+    [ProducesResponseType(typeof(RestoUnpaidClosureReportDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<RestoUnpaidClosureReportDto>> RestoUnpaidClosures(
+        [FromQuery] RestoPagedReportQuery query, CancellationToken cancellationToken)
+        => Ok(await _reports.GetRestoUnpaidClosuresAsync(query, cancellationToken));
+
+    [HttpGet("resto/waste")]
+    [ProducesResponseType(typeof(RestoWasteReportDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<RestoWasteReportDto>> RestoWaste(
+        [FromQuery] RestoPagedReportQuery query, CancellationToken cancellationToken)
+        => Ok(await _reports.GetRestoWasteAsync(query, cancellationToken));
+
     [HttpGet("cashier-performance")]
     [ProducesResponseType(typeof(CashierPerformanceResultDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<CashierPerformanceResultDto>> CashierPerformance(

@@ -101,6 +101,18 @@ export default function ReceiptPage() {
               </span>
               <span className="r">{formatMoney(line.netAmount)}</span>
             </div>
+            {/* Frozen modifier snapshots. The unit price above already includes each per-unit delta, so
+                these rows explain the price — they are never added to it. React renders them as text. */}
+            {(line.modifiers ?? []).map((m, j) => (
+              <div className="row mod" key={j}>
+                <span>
+                  + {m.groupName}: {m.optionName}
+                </span>
+                {m.priceDelta > 0 && (
+                  <span className="r muted">incl. +{formatMoney(m.priceDelta)}/unit</span>
+                )}
+              </div>
+            ))}
           </div>
         ))}
         <hr />

@@ -28,7 +28,7 @@ namespace Negosio.Application.Reports;
 /// count/value, attributed to VoidedAtUtc. A fully-refunded sale stays in Gross/Net at its original
 /// value and is offset by its Return, by design — it never silently disappears from history.
 /// </summary>
-public sealed class ReportsService : IReportsService
+public sealed partial class ReportsService : IReportsService
 {
     private readonly ITenantDbContext _db;
     private readonly ICurrentUser _currentUser;

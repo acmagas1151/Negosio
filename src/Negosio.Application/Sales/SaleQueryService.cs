@@ -114,13 +114,15 @@ public sealed class SaleQueryService : ISaleQueryService
             sale.Items.Count, sale.GrandTotal, sale.Status,
             string.Join(" + ", sale.Payments.Select(p => p.Method.ToString()).Distinct()), sale.CreatedAtUtc);
 
+        var modifiersByItem = await SaleModifierLoader.LoadAsync(_db, tenantId, sale.Items.Select(i => i.Id).ToList(), cancellationToken);
+
         var items = sale.Items
             .OrderBy(i => i.CreatedAtUtc)
             .Select(i => new SaleItemDto(
                 i.Id, i.ProductVariantId, i.ProductNameSnapshot, i.VariantNameSnapshot, i.SkuSnapshot, i.BarcodeSnapshot,
                 i.UnitPrice, i.Quantity, i.GrossAmount, i.DiscountAmount, i.TaxAmount, i.NetAmount,
                 canViewCost ? i.CostPriceSnapshot : null, i.ReturnedQuantity, i.DeliveryRequiredQuantity,
-                i.PickupRequiredQuantity))
+                i.PickupRequiredQuantity, SaleModifierLoader.For(modifiersByItem, i.Id)))
             .ToList();
 
         var payments = sale.Payments
@@ -155,7 +157,7 @@ public sealed class SaleQueryService : ISaleQueryService
             summary, sale.RegisterSessionId, sale.Subtotal, sale.DiscountTotal, sale.TaxTotal, sale.DeliveryCharge,
             sale.AmountPaid, sale.ChangeDue, sale.CompletedAtUtc, items, payments, returns,
             sale.VoidedByUserId, voidedByName, sale.ApprovedByUserId, approvedByName,
-            sale.VoidReason, sale.VoidedAtUtc, eligibility.CanVoid, eligibility.IneligibilityCode);
+            sale.VoidReason, sale.VoidedAtUtc, eligibility.CanVoid, eligibility.IneligibilityCode, sale.Origin);
     }
 
     internal async Task<IReadOnlyList<SaleReturnDto>> LoadReturnsAsync(Guid tenantId, Guid saleId, CancellationToken cancellationToken)

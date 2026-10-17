@@ -3,6 +3,10 @@ using Negosio.Domain.Enums;
 
 namespace Negosio.Application.Sales;
 
+/// <summary>One modifier chosen for a line, exactly as frozen at settlement. <see cref="PriceDelta"/> is per unit and is
+/// already included in the line's unit price — it explains the price, it is never an additional charge.</summary>
+public sealed record ReceiptModifierDto(string GroupName, string OptionName, decimal PriceDelta);
+
 public sealed record SaleItemDto(
     Guid Id,
     Guid ProductVariantId,
@@ -19,7 +23,8 @@ public sealed record SaleItemDto(
     decimal? CostPriceSnapshot,
     decimal ReturnedQuantity,
     decimal DeliveryRequiredQuantity,
-    decimal PickupRequiredQuantity);
+    decimal PickupRequiredQuantity,
+    IReadOnlyList<ReceiptModifierDto>? Modifiers = null);
 
 public sealed record SalePaymentDto(
     Guid Id,
@@ -62,7 +67,8 @@ public sealed record SaleDetailDto(
     string? VoidReason,
     DateTime? VoidedAtUtc,
     bool CanVoid,
-    string? VoidIneligibilityCode);
+    string? VoidIneligibilityCode,
+    SaleOrigin Origin);
 
 public sealed record VoidSaleApprovalInput(string ApproverEmail, string ApproverPassword);
 
@@ -93,7 +99,13 @@ public interface ISaleQueryService
 
 // ---- Receipt ----
 
-public sealed record ReceiptLineDto(string Description, string? VariantName, decimal Quantity, decimal UnitPrice, decimal NetAmount);
+public sealed record ReceiptLineDto(
+    string Description,
+    string? VariantName,
+    decimal Quantity,
+    decimal UnitPrice,
+    decimal NetAmount,
+    IReadOnlyList<ReceiptModifierDto>? Modifiers = null);
 
 public sealed record ReceiptPaymentDto(
     string Method,

@@ -548,6 +548,15 @@ export interface SaleResultDto {
 
 export type SaleStatus = 'Completed' | 'Voided' | 'Refunded' | 'PartiallyRefunded'
 
+export type SaleOrigin = 'Retail' | 'Resto'
+
+/** One modifier frozen on a sale line. `priceDelta` is per unit and already included in the line's unit price. */
+export interface ReceiptModifierDto {
+  groupName: string
+  optionName: string
+  priceDelta: number
+}
+
 export interface SaleItemDto {
   id: string
   productVariantId: string
@@ -565,6 +574,7 @@ export interface SaleItemDto {
   returnedQuantity: number
   deliveryRequiredQuantity: number
   pickupRequiredQuantity: number
+  modifiers?: ReceiptModifierDto[] | null
 }
 
 export interface SalePaymentDto {
@@ -677,6 +687,7 @@ export interface SaleDetailDto {
   voidedAtUtc: string | null
   canVoid: boolean
   voidIneligibilityCode: string | null
+  origin: SaleOrigin
 }
 
 export interface SaleListParams {
@@ -699,6 +710,7 @@ export interface ReceiptLineDto {
   quantity: number
   unitPrice: number
   netAmount: number
+  modifiers?: ReceiptModifierDto[] | null
 }
 
 export interface ReceiptDto {
