@@ -13,7 +13,7 @@ _Generated: 2026-10-17 — current as of `master` @ `6bb8baf`, pushed to `origin
 
 ## Current Task
 
-RestoPOS Milestone 6 (reporting + receipt modifiers) is **implemented and verified on branch `resto_pos_m6`, uncommitted and unmerged**, awaiting the user's instruction to commit. `master` == `origin/master` == `6bb8baf` (M5, merged and pushed). M6 plan: `docs/superpowers/plans/2026-10-17-restopos-m6-reporting-receipts.md`. M7 (frontend) not started.
+RestoPOS Milestone 6 is **committed on branch `resto_pos_m6`** (`f093009` code, `018805a` flake note), not merged, not pushed; `master` == `origin/master` == `6bb8baf`. **M7 Stage 1 (frontend foundations) is implemented and verified but UNCOMMITTED** on the same branch — see its entry below. M7 Stages 2-9 are proposed only (spec rev 3: `docs/superpowers/specs/2026-10-17-restopos-m7-frontend-design.md`). No merge, push or migration has happened.
 
 ## RestoPOS milestone status (per design spec `docs/superpowers/specs/2026-09-28-restopos-design.md`)
 
@@ -24,12 +24,26 @@ RestoPOS Milestone 6 (reporting + receipt modifiers) is **implemented and verifi
 | M3 | PAYO release reliability: shared release core, background worker, pending/unacknowledged list endpoints | Done, merged, pushed |
 | M4 | Authorization hardening (endpoint-level policies for the three Resto permissions) + branch service-type flag enforcement at the API boundary | Done, merged, pushed |
 | M5 | KDS: polling read API, station filtering, conditional-update guard | Done, merged, pushed |
-| M6 | Reporting/receipts: additive Resto report methods, receipt modifier rendering | **Implemented + verified on `resto_pos_m6`; uncommitted, unmerged** |
+| M6 | Reporting/receipts: additive Resto report methods, receipt modifier rendering | **Done; committed on `resto_pos_m6` (`f093009`); not merged/pushed** |
 | M7 | Frontend: menu/modifier picker, order taking, bill/settlement, unpaid-closure screen, KDS view, Staff Permissions UI for the three new permissions | Not started |
 
 ## Completed Work (most recent first)
 
-### RestoPOS Milestone 6 — reporting and receipt modifiers (implemented, verified, UNCOMMITTED on `resto_pos_m6`)
+### M7 Stage 2 — backend setup/menu/board/order-list/stock-check/settlement-hardening (B1–B10): PLAN REVISED (rev 2), nothing implemented
+Plan: `docs/superpowers/plans/2026-10-17-restopos-m7-stage2-backend.md` (rev 2, 14 tasks). Review corrections applied: DB-level name uniqueness (D-23) with in-migration duplicate guards + read-only preflight SQL; branch from the **committed Stage 1 tip** (Stage 1 is still uncommitted, so execution is blocked until commits are authorized); settlement fixtures use exact-cover amounts and the plan states `PaymentResolver` allocates sequentially (reorders replay only if they resolve identically); concurrent-mismatch and replay-after-session-close/branch-authorization tests; stock check has purposes (Settlement/UnpaidClosure) and is not applicable to non-open orders; scoped pagination cursors (foreign cursor = 400, status-changed anchor valid); station impact reuses the extracted M5 KDS eligibility; atomic bulk assignment (D-28). **One migration `AddRestoProductStationsAndNameUniqueness` is only *authored* in the plan, never applied without explicit instruction.** Hazard: `appsettings.Development.json` has `Database:MigrateOnStartup: true` — do not run the dev API on that branch (or set `Database__MigrateOnStartup=false`). Existing tests deliberately touched: the multi-station `RestoKdsTests` case and the pending-migration count in `TenantMigrationTests` (6→7). Real-API Stage 1 permissions round trip and full-stack walkthroughs stay pending.
+
+### RestoPOS M7 Stage 1 — frontend foundations (implemented, verified, COMMITTED on `resto_pos_m6` in three commits; unpushed)
+Frontend only; no backend change, no migration. Plan: `docs/superpowers/plans/2026-10-17-restopos-m7-stage1-foundations.md`.
+- **Scoped teal Resto theme:** `.theme-resto` token overrides in `index.css` (accent `#25B5AC` decorative only; buttons/links/focus `#0F766E`, 5.47:1; mint `#E6F7F5` selection), `RestoThemeScope` + `useThemeClass`, `Badge tone="brand"`. The shared `Modal` re-applies the theme class to its own body-level portal (no container, so nothing clips), proven by a real Resto->Retail in-app navigation after which a Retail modal is still blue. A Vitest guard checks the palette, the WCAG ratios and that the Retail `@theme` blue scale is untouched.
+- **Staff Permissions fix:** the modal now sends all nine flags and gained a Restaurant group (void a sent item / cancel an order / close an unpaid bill). Before this, any save from the six-flag UI silently revoked Resto grants (the backend PUT is full-replace; verified in `StaffController`). Verified by the stub request body (all nine booleans, untouched Resto grants preserved). **Not run against the real API** (it would write to the dev database); covered by the unit-tested request builder plus the controller code reading.
+- **Return hidden for Resto sales** in Sale detail and the POS return lookup (`isReturnAllowedForOrigin`, `RESTO_RETURN_NOTE`); the server stays authoritative.
+- **Capability keys** `resto:operate`, `resto:kds`, `resto:setup`, `resto:menu:write` (mirroring `PosOperate`, `KdsOperate`, branch-owned setup, Owner/Admin-only tenant-wide definitions); `BranchDto` + staff types gained the missing backend fields; `/restaurant` placeholder route (no nav entry, DEV-only theme preview).
+- **Two shared-Modal fixes discovered by the new strict verification (scope note — both are behaviour changes to every dialog):** (1) focus restoration was broken whenever the dialog's content took focus on mount (the Modal recorded the wrong element as the return target, so focus fell to `<body>` after close) — fixed by capturing the previously focused element in the render that opens the dialog; the baseline run recorded this as a failing check, the changed code passes it. (2) a tall dialog overflowed the locked page so its title and Save button became unreachable (the new Restaurant group made this visible; the old modal was already 770px in an 800px viewport) — the panel is now capped to the viewport with fixed header/footer and a scrolling body. Both verified at 1280x800 and 1024x768.
+- **Tooling:** `tools/visual/` (isolated ports 5571/5573/9335, runner refuses busy ports and kills only what it started; stub API with fixtures for Sales, Sale detail, Staff, Products, Reports; strict CDP scenes; pixel diff). The POS Returns lookup **is** exercised in the browser (Retail sale can start a return; Resto sale cannot; guard removal makes the check fail). The rest of the POS terminal (cart/checkout/payment) is not covered by the visual run.
+- **Verification:** unit-test harness (Vitest 5.0.5, Vite 8 compatible) 21/21; `tsc -b` clean; `vite build` OK; oxlint only the pre-existing `PosTerminal.tsx` refs warning; strict visual/behaviour run on isolated ports 90/90 (includes the POS Returns lookup check, mutation-tested); Retail screens pixel-identical (6 of 7; the 7th, the permissions modal, differs only by the 2px viewport clamp). Backend suite not re-run (frontend-only stage, per the plan).
+- **Deferred to first consumer:** Resto API types/clients (Stage 4), nav entries (Stage 3), KitchenStaff redirect + KDS-only nav (Stage 7).
+
+### RestoPOS Milestone 6 — reporting and receipt modifiers (committed on `resto_pos_m6` as `f093009`; not merged or pushed)
 Branched from `master` @ `6bb8baf`. Inside the existing projects, no new projects, **no migration**. Nothing committed, merged or pushed.
 - **Three additive report endpoints** under `api/reports/resto/` (`ReportsView` roles; Manager forced to own branch; branch + period filters only): `sales` (Pay-as-you-order / Bill-Out / **Unattributed** rows, voids, payment methods, integrity counts), `unpaid-closures` (paged; "unpaid bill value" = frozen net of non-voided released items, never revenue), `waste` (paged per (branch, variant), labelled inventory-tracked products only; no cross-variant total; no waste cost). Code: `ReportsService.Resto.cs` (the service is now `partial`; **existing KPI methods untouched**), `ReportsContracts.cs`, `ReportsController.cs`.
 - **Metric rules:** sales dated by `CreatedAtUtc`, voids by `VoidedAtUtc`, closures by `UnpaidClosedAtUtc`, waste by the movement time, all Asia/Manila via `ReportPeriodResolver`. Totals are computed from the Sale rows themselves; service type comes from the RestoOrder->Sale link. The schema has **no unique index on `RestoOrders.SaleId`** (deferred, decision D-8), so a Resto sale with a missing or duplicate order link is reported as `Unattributed` and counted in `IntegrityIssues` - revenue can never be lost. `Payment.Amount` is the amount *applied* (change excluded), so the sum of payments equals net sales.
@@ -90,12 +104,12 @@ Testing-round fixes (`03c9ee7`, `83f3d99`, `26643ce`), Reports + Fulfillment Pol
 
 ## Current State
 
-**Verified on `resto_pos_m6` (M6, uncommitted; `master` @ `6bb8baf` + M6 changes):**
+**Verified on `resto_pos_m6` (M6 committed; M7 Stage 1 uncommitted on top):**
 - Build: 0 errors. Backend unit: **257/257**. Backend integration: **477/478** (the failure is the pre-existing `DeliveryReceiptConcurrencyTests` mark-delivered flake - see the M6 entry; it also fails on clean `master`).
 - Frontend: `tsc` clean, `npm run build` OK; receipt rendering visually verified at both thermal widths.
 
 **Git state:**
-- `master` == `origin/master` == `resto_pos_m5` == `6bb8baf`. Current branch **`resto_pos_m6`** (at `6bb8baf`) carries uncommitted M6 work: modified `ReportsController.cs`, `ReportsContracts.cs`, `ReportsService.cs`, `ReceiptService.cs`, `SaleContracts.cs`, `SaleQueryService.cs`, `types.ts`, `receiptStyles.ts`, `ReceiptPage.tsx`, this file; new `ReportsService.Resto.cs`, `SaleModifierLoader.cs`, the M6 plan, and three test files. **Nothing committed.**
+- `master` == `origin/master` == `resto_pos_m5` == `6bb8baf`. Current branch **`resto_pos_m6`** is 2 commits ahead (`f093009` M6, `018805a` flake note) and carries **uncommitted M7 Stage 1** work (frontend only, under `web/negosio-web`: `package.json`/lock, `tsconfig.node.json`, `vitest.config.ts`, `src/index.css`, `src/theme/*`, `src/components/ui/{Modal,Badge}.tsx`, `src/lib/{returns,staffPermissions,useCan,contrast}*`, `src/api/types.ts`, `StaffPermissionsModal.tsx`, `SaleDetailPage.tsx`, `PosTerminal.tsx`, `App.tsx`, `src/pages/resto/RestoHomePage.tsx`, `tools/visual/*`) plus untracked docs (M7 spec, Stage 1 plan, wireframes). **Nothing committed for M7.**
 - Branches kept (standing preference — don't delete after merge): `feature/resto_pos`, `resto_pos_m3`, `resto_pos_m4`, `resto_pos_m5`, `worktree-restopos-domain`, `worktree-reports-fulfillment-polish`.
 
 **Local dev databases:**
@@ -134,8 +148,8 @@ Testing-round fixes (`03c9ee7`, `83f3d99`, `26643ce`), Reports + Fulfillment Pol
 
 ## Next Steps
 
-1. Await the user's instruction to commit `resto_pos_m6` (merge/push only if asked). Then M7 (frontend: menu/modifier picker, order taking, bill/settlement, unpaid-closure screen, KDS view, report screens for the three M6 endpoints, hide Return for `origin == Resto`, sale-detail modifier rendering, Staff Permissions UI).
-   Optional follow-ups: D-8 unique index on `RestoOrders.SaleId` (needs approval - it is a migration; clean any existing violations first); investigate the `DeliveryReceiptConcurrencyTests` mark-delivered flake (about 1 in 8-12 class runs, pre-existing).
+1. Await the user's instruction on M7 Stage 1 (commit) and on Stage 2 (backend setup APIs B1-B10; **the B5 migration is authored but never applied without explicit instruction**). Decisions recorded in the M7 spec: D-2 allow disabling with impact warning, D-19 enforce station mapping server-side, D-20 keep non-negative stock (stock corrections via the existing audited adjustment), D-21 settlement hardening with an exact payload-comparison rule, D-22 Owner/Admin-only tenant-wide menu definitions.
+   Optional follow-ups: D-8 unique index on `RestoOrders.SaleId` (migration, needs approval); investigate the `DeliveryReceiptConcurrencyTests` mark-delivered flake (pre-existing, `docs/known-issues/`).
 2. The open items below (duplicate sale-number repro, contact-number validation, keyboard accessibility) are small, standalone follow-ups that don't block RestoPOS.
 
 ## Prompt for Next Claude Session
@@ -144,7 +158,7 @@ Testing-round fixes (`03c9ee7`, `83f3d99`, `26643ce`), Reports + Fulfillment Pol
 I'm continuing work on Negosio, a multi-tenant retail POS platform (.NET 9 / EF Core 9 / SQL Server backend, React 19 / TypeScript / Vite frontend). Read C:\Users\Ace\Documents\Negosio\handover.md for the most recent state. Full history is in C:\Users\Ace\Desktop\negosio-status.md.
 
 Before doing anything else:
-1. Run `git status` and `git log -3`. Expect master == origin/master == 6bb8baf; branch resto_pos_m6 may exist with uncommitted M6 work. If that's not true, stop and tell me.
+1. Run `git status` and `git log -3`. Expect master == origin/master == 6bb8baf; branch resto_pos_m6 at 018805a with uncommitted M7 Stage 1 frontend work. If that's not true, stop and tell me.
 2. Do not commit, push, or merge without asking me first. Do not delete any branch after merging.
 
 Then: [describe the next plan — e.g. "RestoPOS Milestone 4: authorization hardening and branch service-type flags" or describe something else entirely].

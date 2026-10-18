@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Table service — wireframe</title><link rel="stylesheet" href="theme.css"></head><body>
+<div class="frame">
+ <div class="top"><span class="brand"><i></i>Negosio · Restaurant</span><span class="chip">Main Branch</span><span class="chip ok">● Session open · Counter 1</span><span class="sp"></span>
+  <span class="chip warn">⚠ 2 recovery alerts</span><span class="chip">Maria S. · Cashier</span></div>
+ <div class="main" style="gap:16px;padding:16px">
+  <section class="panel" style="width:560px;padding:16px;display:flex;flex-direction:column;gap:12px">
+   <div class="row between"><h2>Tables</h2><div class="tabs"><span class="tab on">All</span><span class="tab">Open</span><span class="tab">Available</span></div></div>
+   <div class="cards">
+    <div class="tcard"><div class="row between"><b>Table 1</b><span class="chip">○ Available</span></div><span class="muted">Tap to start a visit</span></div>
+    <div class="tcard sel"><div class="row between"><b>Table 2</b><span class="chip teal">● Open</span></div><span class="muted">₱560.00 · 2 items sent · 42 min</span><span class="chip warn" style="align-self:flex-start">✎ Unsent items</span></div>
+    <div class="tcard"><div class="row between"><b>Table 3</b><span class="chip teal">● Open</span></div><span class="muted">₱380.00 · all served · 1 h 05</span></div>
+    <div class="tcard"><div class="row between"><b>Table 4</b><span class="chip">○ Available</span></div></div>
+    <div class="tcard" style="opacity:.75"><div class="row between"><b>Table 5</b><span class="chip">⊘ Disabled</span></div><span class="muted">Not accepting new visits</span></div>
+    <div class="tcard"><div class="row between"><b>Table 6</b><span class="chip teal">● Open</span></div><span class="muted">₱0.00 · draft only · 3 min</span></div>
+   </div>
+   <div class="row"><button class="btn primary">+ Counter order (pay as you order)</button><button class="btn">Open orders (4)</button></div>
+  </section>
+  <section class="panel" style="flex:1;padding:16px;display:flex;flex-direction:column">
+   <div class="row between"><div><h2>Table 2 · Bill-Out</h2><span class="muted">Opened 18:04 by Maria S.</span></div><span class="chip teal">● Open</span></div>
+   <div style="flex:1;overflow:hidden;margin-top:10px">
+    <div class="round"><div class="hd"><span>Round 1 · Sent 18:06</span><span class="chip ok">✓ Sent</span></div><div class="bd">
+      <div class="line row between"><div>2 × Chicken Inasal<div class="mod">+ Size: Large · incl. +₱20.00/unit</div></div><span class="row"><span class="chip">Served</span> ₱440.00</span></div>
+      <div class="line row between"><div>1 × Halo-halo</div><span class="row"><span class="chip teal">Acknowledged</span> ₱120.00</span></div></div></div>
+    <div class="round draft"><div class="hd"><span>Round 2 · Draft (not sent)</span><span class="chip warn">✎ Unsent</span></div><div class="bd">
+      <div class="line row between"><div>3 × Iced Tea<div class="mod">Note: less ice</div></div><span class="row"><span class="btn" style="height:32px;padding:0 10px">Remove</span> ₱270.00</span></div></div></div>
+   </div>
+   <div style="border-top:1px solid var(--border);padding-top:10px">
+    <div class="row between"><span class="muted">Subtotal (sent items)</span><span>₱560.00</span></div><div class="row between"><span class="muted">Draft items (not billed until sent)</span><span>₱270.00</span></div>
+    <div class="row between" style="font-size:18px"><b>Bill total (sent items)</b><b>₱560.00</b></div>
+    <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn focus">+ Add items</button><button class="btn primary">Send round 2 to kitchen</button><button class="btn">Preview bill</button><button class="btn" disabled>Settle (send or remove draft first)</button><button class="btn danger">Close unpaid…</button></div>
+    <p class="muted" style="margin:8px 0 0">Cancel is unavailable: items have already been sent. Use “Close unpaid” (reason + approval).</p>
+   </div>
+  </section>
+ </div></div></body></html>

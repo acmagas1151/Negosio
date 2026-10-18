@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Counter ordering — wireframe</title><link rel="stylesheet" href="theme.css"></head><body>
+<div class="frame">
+ <div class="top"><span class="brand"><i></i>Negosio · Restaurant</span><span class="chip">Main Branch</span><span class="chip ok">● Session open · Counter 1</span><span class="sp"></span><span class="chip teal">Pay as you order</span><span class="chip">Maria S. · Cashier</span></div>
+ <div class="main" style="gap:16px;padding:16px">
+  <section class="panel" style="flex:1;padding:16px;display:flex;flex-direction:column;gap:12px">
+   <div class="row"><input style="flex:1;height:44px;border:1px solid var(--border-strong);border-radius:10px;padding:0 12px;font-size:15px" placeholder="Search menu"><span class="tabs"><span class="tab on">All</span><span class="tab">Mains</span><span class="tab">Drinks</span><span class="tab">Desserts</span></span></div>
+   <div class="cards" style="grid-template-columns:repeat(4,1fr)">
+    <div class="tcard sel"><b>Chicken Inasal</b><span class="muted">₱220.00</span><span class="chip teal" style="align-self:flex-start">⚙ Options</span></div>
+    <div class="tcard"><b>Pork Sisig</b><span class="muted">₱180.00</span><span class="chip teal" style="align-self:flex-start">⚙ Options</span></div>
+    <div class="tcard"><b>Halo-halo</b><span class="muted">₱120.00</span></div>
+    <div class="tcard"><b>Iced Tea</b><span class="muted">₱90.00</span><span class="chip warn" style="align-self:flex-start">Low stock · 3</span></div>
+    <div class="tcard" style="opacity:.75"><b>Leche Flan</b><span class="muted">₱95.00</span><span class="chip danger" style="align-self:flex-start">✕ Out of stock</span></div>
+    <div class="tcard"><b>Rice</b><span class="muted">₱30.00</span></div>
+   </div>
+   <div class="panel" style="padding:12px;border-color:var(--teal);background:var(--mint)">
+    <div class="row between"><h2>Chicken Inasal — options</h2><span class="chip">Qty − 2 +</span></div>
+    <div class="row" style="margin-top:8px;flex-wrap:wrap"><span class="muted"><b>Size</b> (required, pick one):</span><span class="tab on">✓ Large +₱20.00</span><span class="tab">Regular</span><span class="muted"><b>Add-ons</b> (any):</span><span class="tab on">✓ Cheese +₱15.00</span><span class="tab">Egg +₱10.00</span></div>
+    <div class="row" style="margin-top:8px"><input style="flex:1;height:40px;border:1px solid var(--border-strong);border-radius:10px;padding:0 12px" placeholder="Kitchen note (optional)"><button class="btn primary">Add to order</button></div>
+   </div>
+  </section>
+  <section class="panel" style="width:400px;padding:16px;display:flex;flex-direction:column">
+   <div class="row between"><h2>Counter order</h2><span class="chip teal">● Draft</span></div>
+   <div style="flex:1;margin-top:6px">
+    <div class="line"><div class="row between"><span>2 × Chicken Inasal</span><b>₱510.00</b></div><div class="mod">+ Size: Large · incl. +₱20.00/unit</div><div class="mod">+ Add-ons: Cheese · incl. +₱15.00/unit</div><div class="mod">Note: no bones</div><div class="mod"><span class="chip warn">Line discount 10% · approved by Manager</span></div></div>
+    <div class="line"><div class="row between"><span>1 × Iced Tea</span><b>₱90.00</b></div></div>
+   </div>
+   <div style="border-top:1px solid var(--border);padding-top:10px">
+    <div class="row between"><span class="muted">Subtotal</span><span>₱600.00</span></div><div class="row between"><span class="muted">Discount</span><span>−₱51.00</span></div>
+    <div class="row between" style="font-size:18px"><b>Total</b><b>₱549.00</b></div>
+    <p class="muted" style="margin:6px 0">Totals come from the server. After payment the order is sent to the kitchen automatically.</p>
+    <button class="btn primary" style="width:100%;height:56px;font-size:16px">Pay ₱549.00</button>
+    <div class="row" style="margin-top:8px"><button class="btn" style="flex:1">Cancel order</button></div>
+   </div>
+  </section>
+ </div></div></body></html>

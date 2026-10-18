@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>KDS — wireframe</title><link rel="stylesheet" href="theme.css"></head><body>
+<div class="frame">
+ <div class="top"><span class="brand"><i></i>Kitchen display</span><span class="chip">Main Branch</span>
+  <span class="tabs"><span class="tab on">All stations</span><span class="tab">Kitchen</span><span class="tab">Bar</span></span><span class="sp"></span>
+  <span class="chip warn">⚠ Connection lost · showing data from 42 s ago</span><span class="chip">Juan K. · Kitchen staff</span></div>
+ <div class="banner warn">⚠ Updates are paused. Tickets below may be out of date — they have not been cleared. <button class="btn" style="height:32px;margin-left:8px">Retry now</button></div>
+ <div class="main" style="padding:16px"><div style="flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-content:start">
+  <div class="tk late"><div class="row between"><b>Table 2 · R1</b><span class="chip danger">⏱ 14 min · late</span></div><span class="chip" style="align-self:flex-start">Kitchen</span>
+   <div style="font-size:17px">2 × Chicken Inasal</div><div class="mod">+ Size: Large, + Cheese</div><div class="mod">Note: no bones</div><span class="chip">Status: Pending</span><button class="btn primary" style="height:52px">Acknowledge</button></div>
+  <div class="tk mid"><div class="row between"><b>Counter · MAIN-000042</b><span class="chip warn">⏱ 7 min</span></div><span class="chip" style="align-self:flex-start">Bar</span>
+   <div style="font-size:17px">3 × Iced Tea</div><div class="mod">Note: less ice</div><span class="chip teal">Status: Acknowledged</span><button class="btn primary" style="height:52px">Mark ready</button></div>
+  <div class="tk"><div class="row between"><b>Table 6 · R2</b><span class="chip ok">⏱ 2 min</span></div><span class="chip" style="align-self:flex-start">Kitchen</span>
+   <div style="font-size:17px">1 × Halo-halo</div><span class="chip teal">Status: Ready</span><button class="btn primary" style="height:52px">Mark served</button></div>
+  <div class="tk" style="border-left-color:var(--danger);background:var(--danger-bg)"><div class="row between"><b>Table 3 · R1</b><span class="chip danger">✕ No longer active</span></div>
+   <div style="font-size:17px;text-decoration:line-through">1 × Pork Sisig</div><span class="muted">After your tap the server said this ticket was voided (409). It is removed on the next refresh; nothing else changed.</span><button class="btn" style="height:52px">Refresh now</button></div>
+ </div></div></div></body></html>
