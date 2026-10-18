@@ -124,6 +124,24 @@
   }
 }
 
+/* ------------------------------------------------------------------ *
+ * Resto theme (scoped). Applied by <RestoThemeScope> and re-applied by
+ * Modal to its body-level portal. Overrides ONLY the brand scale, so every
+ * component that reads primary-* re-skins; Retail screens never mount it.
+ * The turquoise accent (400) is decorative/fill only (2.54:1 on white):
+ * buttons, links and the focus ring use #0F766E (5.47:1). Mint = selection.
+ * ------------------------------------------------------------------ */
+.theme-resto {
+  --color-primary-50: #e6f7f5;
+  --color-primary-100: #ccefeb;
+  --color-primary-200: #99dfd8;
+  --color-primary-300: #66cfc6;
+  --color-primary-400: #25b5ac;
+  --color-primary-500: #0f766e;
+  --color-primary-600: #0f766e;
+  --color-primary-700: #115e59;
+}
+
 @layer utilities {
   .bg-auth-tint {
     background-image: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);

@@ -1,8 +1,9 @@
 import type { KeyboardEvent, ReactNode } from 'react'
-import { useCallback, useEffect, useId, useRef } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { cn } from '../../lib/cn'
+import { useThemeClass } from '../../theme/themeContext'
 
 interface ModalProps {
   open: boolean
@@ -29,7 +30,21 @@ const FOCUSABLE_EXCEPT_CLOSE = FOCUSABLE.split(',')
 export function Modal({ open, onClose, title, children, footer, size = 'md', hideTitle = false }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
-  const restoreFocusRef = useRef<HTMLElement | null>(null)
+  // Brand theme in effect where this modal was rendered (null = default Retail). The dialog is portaled to <body>,
+  // outside any themed subtree, so it re-applies the class to its own markup (see the return below).
+  const themeClass = useThemeClass()
+
+  // The element to give focus back to on close. Captured in the very render in which the dialog opens — i.e. before the
+  // dialog's own content can mount and steal focus (an autoFocus field would otherwise be recorded as the "previous"
+  // element and focus would fall to <body> after close).
+  const [prevOpen, setPrevOpen] = useState(open)
+  const [returnFocusTo, setReturnFocusTo] = useState<HTMLElement | null>(() =>
+    open ? (document.activeElement as HTMLElement | null) : null,
+  )
+  if (open !== prevOpen) {
+    setPrevOpen(open)
+    if (open) setReturnFocusTo(document.activeElement as HTMLElement | null)
+  }
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -64,7 +79,6 @@ export function Modal({ open, onClose, title, children, footer, size = 'md', hid
 
   useEffect(() => {
     if (!open) return
-    restoreFocusRef.current = document.activeElement as HTMLElement | null
     const { overflow } = document.body.style
     document.body.style.overflow = 'hidden'
     // Focus the first focusable node in the panel, skipping the close button itself — it's always
@@ -79,13 +93,13 @@ export function Modal({ open, onClose, title, children, footer, size = 'md', hid
     return () => {
       cancelAnimationFrame(raf)
       document.body.style.overflow = overflow
-      restoreFocusRef.current?.focus?.()
+      returnFocusTo?.focus?.()
     }
-  }, [open])
+  }, [open, returnFocusTo])
 
   if (!open) return null
 
-  return createPortal(
+  const overlay = (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       onKeyDown={handleKeyDown}
@@ -105,11 +119,13 @@ export function Modal({ open, onClose, title, children, footer, size = 'md', hid
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          'relative z-10 w-full rounded-2xl bg-surface p-5 shadow-card-lg outline-none',
+          // Capped to the viewport (the overlay has p-4): a tall dialog keeps its header and footer on screen and scrolls
+          // only its content. Without the cap a tall dialog overflowed the locked page and its buttons became unreachable.
+          'relative z-10 flex max-h-[calc(100dvh-2rem)] w-full flex-col rounded-2xl bg-surface p-5 shadow-card-lg outline-none',
           size === 'sm' ? 'max-w-sm' : size === 'lg' ? 'max-w-2xl' : 'max-w-lg',
         )}
       >
-        <div className={cn('flex items-start gap-4', hideTitle ? 'justify-end' : 'mb-4 justify-between')}>
+        <div className={cn('flex shrink-0 items-start gap-4', hideTitle ? 'justify-end' : 'mb-4 justify-between')}>
           <h2 id={titleId} className={hideTitle ? 'sr-only' : 'text-lg font-bold text-text-primary'}>
             {title}
           </h2>
@@ -123,10 +139,14 @@ export function Modal({ open, onClose, title, children, footer, size = 'md', hid
             <X className="size-5" aria-hidden="true" />
           </button>
         </div>
-        <div className="text-sm text-text-secondary">{children}</div>
-        {footer && <div className="mt-6 flex justify-end gap-2">{footer}</div>}
+        {/* -m/p pairs keep the layout identical while giving focus rings room inside the scroll container. */}
+        <div className="-mx-1 -my-1 min-h-0 flex-1 overflow-y-auto px-1 py-1 text-sm text-text-secondary">{children}</div>
+        {footer && <div className="mt-6 flex shrink-0 justify-end gap-2">{footer}</div>}
       </div>
-    </div>,
-    document.body,
+    </div>
   )
+
+  // `contents` = display: contents — the wrapper creates no box, stacking context or clipping; it only carries the
+  // theme's CSS variables, which inherit through the fixed-position overlay. Retail (no theme) renders as before.
+  return createPortal(themeClass ? <div className={cn(themeClass, 'contents')}>{overlay}</div> : overlay, document.body)
 }
