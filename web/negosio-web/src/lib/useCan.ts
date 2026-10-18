@@ -20,6 +20,10 @@ export type Capability =
   | 'reports:view'
   | 'receipt:settings'
   | 'delivery:cancel'
+  | 'resto:operate'
+  | 'resto:kds'
+  | 'resto:setup'
+  | 'resto:menu:write'
 
 // Mirrors src/Negosio.Application/Catalog/CatalogAccess.cs — keep in sync if the backend sets change.
 // 'catalog:write'   -> CatalogWriterRoles       (CategoriesController / ProductsController write policies)
@@ -30,7 +34,7 @@ export type Capability =
 // its `costPrice ?? product.minCostPrice ?? 0` fallbacks assume a writer always sees the real
 // (non-redacted) cost. If that ever changes, those fallbacks would silently write 0 over a
 // redacted (null) cost — revisit them before loosening these sets.
-const CAPABILITY_ROLES: Record<Capability, ReadonlySet<UserRole>> = {
+export const CAPABILITY_ROLES: Record<Capability, ReadonlySet<UserRole>> = {
   'catalog:write': new Set<UserRole>(['Owner', 'Admin', 'Manager']),
   'inventory:write': new Set<UserRole>(['Owner', 'Admin', 'Manager', 'InventoryStaff']),
   'costs:view': new Set<UserRole>(['Owner', 'Admin', 'Manager', 'InventoryStaff']),
@@ -65,6 +69,16 @@ const CAPABILITY_ROLES: Record<Capability, ReadonlySet<UserRole>> = {
   // the Cashier direct-grant-vs-approval split is resolved server-side by
   // FulfillmentCancelAuthorizationResolver, not by this capability.
   'delivery:cancel': new Set<UserRole>(['Owner', 'Admin', 'Manager', 'Cashier']),
+  // Mirrors AuthorizationPolicies.PosOperate (RestoOrdersController's class policy) — Owner/Admin/Manager/Cashier.
+  'resto:operate': new Set<UserRole>(['Owner', 'Admin', 'Manager', 'Cashier']),
+  // Mirrors AuthorizationPolicies.KdsOperate — the only policy that includes KitchenStaff. Role-based, no grant.
+  'resto:kds': new Set<UserRole>(['Owner', 'Admin', 'Manager', 'Cashier', 'KitchenStaff']),
+  // Branch-owned setup (tables, stations, station assignment, service types). A Manager is limited to their own
+  // branch server-side (IBranchAccessResolver); this key only decides whether the screens are offered.
+  'resto:setup': new Set<UserRole>(['Owner', 'Admin', 'Manager']),
+  // Tenant-wide shared definitions (modifier groups/options, product<->modifier attachments): Owner/Admin only, so a
+  // Manager can never change another branch's menu.
+  'resto:menu:write': new Set<UserRole>(['Owner', 'Admin']),
 }
 
 /**

@@ -4,6 +4,13 @@ import { ApiError } from '../../api/client'
 import { staffApi } from '../../api/staff'
 import type { StaffMemberDto } from '../../api/types'
 import { roleLabel } from '../../lib/roles'
+import {
+  permissionsEqual,
+  permissionsFromMember,
+  toPermissionsRequest,
+  type PermissionKey,
+  type PermissionValues,
+} from '../../lib/staffPermissions'
 import { Button, Callout, Modal, useToast } from '../ui'
 
 interface Props {
@@ -11,8 +18,6 @@ interface Props {
   onClose: () => void
   member: StaffMemberDto | null
 }
-
-type PermissionKey = 'salesVoid' | 'salesReturn' | 'discountApply' | 'cashDrawerOpen' | 'fulfillmentCancel' | 'cashMovement'
 
 interface PermissionDef {
   key: PermissionKey
@@ -23,7 +28,8 @@ interface PermissionDef {
 // Every entry here has a real, server-enforced grant-or-approval path (VoidAuthorizationResolver,
 // ReturnAuthorizationResolver, CheckoutService.EnsureDiscountAuthorizedAsync,
 // CashDrawerService.ResolveAuthorizationAsync, FulfillmentCancelAuthorizationResolver,
-// CashMovementAuthorizationResolver) — this list is
+// CashMovementAuthorizationResolver, RestoItemVoid/RestoOrderCancel/RestoUnpaidClose authorization
+// resolvers) — this list is
 // deliberately not a wish list of every button in the POS; a toggle only exists here because a
 // matching backend check exists.
 const SALES_PERMISSIONS: PermissionDef[] = [
@@ -65,7 +71,24 @@ const FULFILLMENT_PERMISSIONS: PermissionDef[] = [
   },
 ]
 
-type Values = Record<PermissionKey, boolean>
+const RESTO_PERMISSIONS: PermissionDef[] = [
+  {
+    key: 'restoItemVoid',
+    label: 'Void a sent item',
+    description: 'Allow this cashier to void a restaurant item already sent to the kitchen without supervisor approval.',
+  },
+  {
+    key: 'restoOrderCancel',
+    label: 'Cancel an order',
+    description:
+      'Allow this cashier to cancel a restaurant order that has not been sent to the kitchen without supervisor approval.',
+  },
+  {
+    key: 'restoUnpaidClose',
+    label: 'Close an unpaid bill',
+    description: 'Allow this cashier to close a restaurant bill unpaid (guest left) without supervisor approval.',
+  },
+]
 
 function Toggle({
   checked,
@@ -109,7 +132,7 @@ function PermissionGroup({
 }: {
   title: string
   permissions: PermissionDef[]
-  values: Values
+  values: PermissionValues
   onToggle: (key: PermissionKey, next: boolean) => void
   disabled: boolean
 }) {
@@ -146,32 +169,29 @@ export function StaffPermissionsModal({ open, onClose, member }: Props) {
   const qc = useQueryClient()
   const { toast } = useToast()
 
-  const [values, setValues] = useState<Values>({
+  const [values, setValues] = useState<PermissionValues>({
     salesVoid: false,
     salesReturn: false,
     discountApply: false,
     cashDrawerOpen: false,
     fulfillmentCancel: false,
     cashMovement: false,
+    restoItemVoid: false,
+    restoOrderCancel: false,
+    restoUnpaidClose: false,
   })
   const [error, setError] = useState('')
 
   useEffect(() => {
     if (!open || !member) return
     // oxlint-disable-next-line set-state-in-effect
-    setValues({
-      salesVoid: member.salesVoid,
-      salesReturn: member.salesReturn,
-      discountApply: member.discountApply,
-      cashDrawerOpen: member.cashDrawerOpen,
-      fulfillmentCancel: member.fulfillmentCancel,
-      cashMovement: member.cashMovement,
-    })
+    setValues(permissionsFromMember(member))
     setError('')
   }, [open, member])
 
   const mutation = useMutation({
-    mutationFn: () => staffApi.setPermissions(member!.id, values),
+    // Always all nine flags: the backend is full-replace and reads a missing flag as "revoke".
+    mutationFn: () => staffApi.setPermissions(member!.id, toPermissionsRequest(values)),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['staff'] })
       toast('success', 'Permissions updated')
@@ -186,13 +206,7 @@ export function StaffPermissionsModal({ open, onClose, member }: Props) {
   if (!member) return null
 
   const name = `${member.firstName ?? ''} ${member.lastName ?? ''}`.trim() || member.email
-  const unchanged =
-    values.salesVoid === member.salesVoid &&
-    values.salesReturn === member.salesReturn &&
-    values.discountApply === member.discountApply &&
-    values.cashDrawerOpen === member.cashDrawerOpen &&
-    values.fulfillmentCancel === member.fulfillmentCancel &&
-    values.cashMovement === member.cashMovement
+  const unchanged = permissionsEqual(values, permissionsFromMember(member))
 
   return (
     <Modal
@@ -244,6 +258,13 @@ export function StaffPermissionsModal({ open, onClose, member }: Props) {
         <PermissionGroup
           title="Fulfillment"
           permissions={FULFILLMENT_PERMISSIONS}
+          values={values}
+          disabled={mutation.isPending}
+          onToggle={(key, next) => setValues((prev) => ({ ...prev, [key]: next }))}
+        />
+        <PermissionGroup
+          title="Restaurant"
+          permissions={RESTO_PERMISSIONS}
           values={values}
           disabled={mutation.isPending}
           onToggle={(key, next) => setValues((prev) => ({ ...prev, [key]: next }))}

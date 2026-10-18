@@ -29,7 +29,7 @@ import {
   VOID_INELIGIBLE_MESSAGES,
   type FulfillmentDetails,
 } from '../../lib/pos'
-import { hasReturnableQty } from '../../lib/returns'
+import { RESTO_RETURN_NOTE, hasReturnableQty, isReturnAllowedForOrigin } from '../../lib/returns'
 import { useCan } from '../../lib/useCan'
 import { ReturnModal } from '../sales/ReturnModal'
 import { VoidSaleModal } from '../sales/VoidSaleModal'
@@ -356,6 +356,9 @@ export function PosTerminal({
   )
 
   const returnEligibility = useCallback((sale: SaleDetailDto) => {
+    if (!isReturnAllowedForOrigin(sale.origin)) {
+      return { ok: false, message: RESTO_RETURN_NOTE }
+    }
     if (sale.sale.status !== 'Completed' && sale.sale.status !== 'PartiallyRefunded') {
       return {
         ok: false,

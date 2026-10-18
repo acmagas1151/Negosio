@@ -19,7 +19,7 @@ import {
   type FulfillmentDetails,
 } from '../lib/pos'
 import { formatMoney } from '../lib/format'
-import { hasReturnableQty } from '../lib/returns'
+import { RESTO_RETURN_NOTE, hasReturnableQty, isReturnAllowedForOrigin } from '../lib/returns'
 import { useCan } from '../lib/useCan'
 import { CancelFulfillmentModal } from '../components/sales/CancelFulfillmentModal'
 import { ConversionHistoryList } from '../components/sales/ConversionHistoryList'
@@ -273,6 +273,7 @@ export default function SaleDetailPage() {
             const summary = fulfillmentSummaryQuery.data
             const canStartReturn =
               canRefund &&
+              isReturnAllowedForOrigin(d.origin) &&
               (d.sale.status === 'Completed' || d.sale.status === 'PartiallyRefunded') &&
               hasReturnableQty(d.items)
             return (
@@ -306,6 +307,9 @@ export default function SaleDetailPage() {
                         </Button>
                       </Link>
                     </div>
+                    {canRefund && !isReturnAllowedForOrigin(d.origin) && (
+                      <p className="text-[12px] text-text-secondary">{RESTO_RETURN_NOTE}</p>
+                    )}
                     {canVoidCapability && d.sale.status === 'Completed' && !d.canVoid && d.voidIneligibilityCode && (
                       <p className="text-[13px] text-text-muted">
                         {VOID_INELIGIBLE_MESSAGES[d.voidIneligibilityCode] ?? 'This sale cannot be voided.'}

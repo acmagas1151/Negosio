@@ -26,6 +26,7 @@ import SalesPage from './pages/SalesPage'
 import BranchesPage from './pages/BranchesPage'
 import SettingsPage from './pages/SettingsPage'
 import ReceiptSettingsPage from './pages/settings/ReceiptSettingsPage'
+import RestoHomePage from './pages/resto/RestoHomePage'
 import StaffPage from './pages/StaffPage'
 
 /** Forwards the friendlier /pickups/:id alias to the canonical /delivery-receipts/:id route,
@@ -107,6 +108,15 @@ const protectedRoutes: Array<{ path: string; element: ReactNode }> = [
     element: (
       <RequireCapability capability="reports:view" title="Performance Reports">
         <PerformanceReportsPage />
+      </RequireCapability>
+    ),
+  },
+  {
+    // Placeholder inside the Resto theme scope — no navigation entry until the setup screens exist (M7 Stage 3).
+    path: '/restaurant',
+    element: (
+      <RequireCapability capability="resto:operate" title="Restaurant">
+        <RestoHomePage />
       </RequireCapability>
     ),
   },

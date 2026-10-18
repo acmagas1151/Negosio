@@ -214,6 +214,9 @@ export interface BranchDto {
   isActive: boolean
   createdAtUtc: string
   assignedStaffCount: number
+  /** RestoPOS service types enabled for this branch (M4). Disabling one only blocks starting new orders of that type. */
+  supportsPayAsYouOrder: boolean
+  supportsBillOut: boolean
 }
 
 export interface CreateBranchRequest {
@@ -1018,10 +1021,14 @@ export interface StaffMemberDto {
   cashDrawerOpen: boolean
   fulfillmentCancel: boolean
   cashMovement: boolean
+  restoItemVoid: boolean
+  restoOrderCancel: boolean
+  restoUnpaidClose: boolean
 }
 
-/** One flag per grantable permission — always sent together, so "Save changes" in the permissions
- * modal is a single request carrying every toggle's current state. */
+/** One flag per grantable permission (nine) — always sent together, so "Save changes" in the permissions
+ * modal is a single request carrying every toggle's current state. The backend treats the request as full-replace:
+ * a flag left out is read as false and revokes an existing grant (see lib/staffPermissions.ts). */
 export interface ChangeStaffPermissionsRequest {
   salesVoid: boolean
   salesReturn: boolean
@@ -1029,6 +1036,9 @@ export interface ChangeStaffPermissionsRequest {
   cashDrawerOpen: boolean
   fulfillmentCancel: boolean
   cashMovement: boolean
+  restoItemVoid: boolean
+  restoOrderCancel: boolean
+  restoUnpaidClose: boolean
 }
 
 export interface InviteStaffRequest {
