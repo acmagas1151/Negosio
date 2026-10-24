@@ -136,6 +136,17 @@ public static class ErrorCodes
     public const string RestoRequiredModifierMissing = "RESTO_REQUIRED_MODIFIER_MISSING";
     public const string RestoModifierSelectionInvalid = "RESTO_MODIFIER_SELECTION_INVALID";
     public const string RestoKdsTransitionConflict = "RESTO_KDS_TRANSITION_CONFLICT";
+    public const string RestoTableNameTaken = "RESTO_TABLE_NAME_TAKEN";
+    public const string RestoStationNameTaken = "RESTO_STATION_NAME_TAKEN";
+    public const string RestoModifierGroupNotFound = "RESTO_MODIFIER_GROUP_NOT_FOUND";
+    public const string RestoModifierGroupNameTaken = "RESTO_MODIFIER_GROUP_NAME_TAKEN";
+    public const string RestoModifierOptionNameTaken = "RESTO_MODIFIER_OPTION_NAME_TAKEN";
+    public const string RestoStationBranchMismatch = "RESTO_STATION_BRANCH_MISMATCH";
+    public const string RestoStationNotAssigned = "RESTO_STATION_NOT_ASSIGNED";
+    public const string RestoStationMismatch = "RESTO_STATION_MISMATCH";
+    public const string RestoStationAssignmentConflict = "RESTO_STATION_ASSIGNMENT_CONFLICT";
+    public const string RestoSettlementPayloadMismatch = "RESTO_SETTLEMENT_PAYLOAD_MISMATCH";
+    public const string RestoInvalidCursor = "RESTO_INVALID_CURSOR";
 
     // ---- Delivery receipts ----
     public const string DeliveryReceiptNotFound = "DELIVERY_RECEIPT_NOT_FOUND";

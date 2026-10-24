@@ -1,4 +1,4 @@
-using Negosio.Domain.Common;
+﻿using Negosio.Domain.Common;
 
 namespace Negosio.Domain.Entities;
 
@@ -29,6 +29,13 @@ public class ProductModifierGroup : Entity
     public bool IsRequired { get; private set; }
 
     public int DisplayOrder { get; private set; }
+
+    public void Update(bool isRequired, int displayOrder)
+    {
+        IsRequired = isRequired;
+        DisplayOrder = displayOrder;
+        Touch();
+    }
 
     public static ProductModifierGroup Create(Guid tenantId, Guid productId, Guid modifierGroupId, bool isRequired, int displayOrder) =>
         new(tenantId, productId, modifierGroupId, isRequired, displayOrder);

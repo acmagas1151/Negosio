@@ -27,5 +27,9 @@ public sealed class RestoTableConfiguration : IEntityTypeConfiguration<RestoTabl
 
         builder.HasIndex(t => new { t.TenantId, t.BranchId })
             .HasDatabaseName("IX_RestoTables_TenantId_BranchId");
+
+        // D-23: a table name is unique within a branch (case-insensitive under the default collation).
+        builder.HasIndex(t => new { t.TenantId, t.BranchId, t.Name }).IsUnique()
+            .HasDatabaseName("UX_RestoTables_TenantId_BranchId_Name");
     }
 }

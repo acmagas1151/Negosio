@@ -27,5 +27,9 @@ public sealed class RestoStationConfiguration : IEntityTypeConfiguration<RestoSt
 
         builder.HasIndex(s => new { s.TenantId, s.BranchId })
             .HasDatabaseName("IX_RestoStations_TenantId_BranchId");
+
+        // D-23: a station name is unique within a branch (case-insensitive under the default collation).
+        builder.HasIndex(s => new { s.TenantId, s.BranchId, s.Name }).IsUnique()
+            .HasDatabaseName("UX_RestoStations_TenantId_BranchId_Name");
     }
 }

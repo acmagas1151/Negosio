@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Negosio.Application.Abstractions;
 using Negosio.Application.Branches;
@@ -77,13 +77,7 @@ public sealed class RestoSettlementService : IRestoSettlementService
 
         if (prior.Status == RestoOrderStatus.Settled)
         {
-            if (prior.SettlementRequestId == request.SettlementRequestId && prior.SaleId is { } priorSaleId)
-            {
-                return await ResultForExistingSaleAsync(tenantId, priorSaleId, cancellationToken);
-            }
-
-            throw new ConflictException(ErrorCodes.RestoOrderAlreadySettled,
-                "This order has already been settled.");
+            return await ReplayOrRejectAsync(tenantId, prior.BranchId, prior.SettlementRequestId, prior.SaleId, request, cancellationToken);
         }
 
         if (prior.Status != RestoOrderStatus.Open)
@@ -108,6 +102,18 @@ public sealed class RestoSettlementService : IRestoSettlementService
             $"SELECT 1 AS Value FROM RegisterSessions WITH (UPDLOCK, HOLDLOCK) WHERE Id = {session.Id}")
             .ToListAsync(cancellationToken);
 
+        // A duplicate that waited for the session lock may find the original already committed (and the session since
+        // closed). Re-read the order state now that the lock is held: Settled is final, so this is safe without the order
+        // lock, and it must be answered by the replay rules rather than by the session being closed.
+        var settledNow = await _db.RestoOrders.AsNoTracking()
+            .Where(o => o.TenantId == tenantId && o.Id == orderId && o.Status == RestoOrderStatus.Settled)
+            .Select(o => new { o.BranchId, o.SettlementRequestId, o.SaleId })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (settledNow is not null)
+        {
+            return await ReplayOrRejectAsync(tenantId, settledNow.BranchId, settledNow.SettlementRequestId, settledNow.SaleId, request, cancellationToken);
+        }
+
         var sessionStatus = await _db.RegisterSessions.AsNoTracking()
             .Where(s => s.Id == session.Id).Select(s => s.Status).SingleAsync(cancellationToken);
         if (sessionStatus != RegisterSessionStatus.Open)
@@ -115,10 +121,23 @@ public sealed class RestoSettlementService : IRestoSettlementService
             throw new BusinessRuleException(ErrorCodes.RegisterSessionNotOpen, "The register session is not open.");
         }
 
-        var order = await RestoOrderLocking.LockAndLoadAsync(_db, _branchAccess, tenantId, orderId, request.ExpectedRowVersion, cancellationToken);
+        // The row-version test is deliberately NOT done by the locking helper here: a replay of an already settled order
+        // legitimately carries a stale version, so the replay/mismatch decision has to come first.
+        var order = await RestoOrderLocking.LockAndLoadAsync(_db, _branchAccess, tenantId, orderId, expectedRowVersion: null, cancellationToken);
+        if (order.Status == RestoOrderStatus.Settled)
+        {
+            return await ReplayOrRejectAsync(tenantId, order.BranchId, order.SettlementRequestId, order.SaleId, request, cancellationToken);
+        }
+
         if (order.Status != RestoOrderStatus.Open)
         {
             throw new BusinessRuleException(ErrorCodes.RestoOrderNotOpen, "This order is no longer open.");
+        }
+
+        if (!order.RowVersion.AsSpan().SequenceEqual(request.ExpectedRowVersion))
+        {
+            throw new ConflictException(ErrorCodes.RestoOrderConcurrencyConflict,
+                "This order was changed by someone else. Refresh and try again.");
         }
 
         // 4. Rules that depend on the locked state.
@@ -189,9 +208,12 @@ public sealed class RestoSettlementService : IRestoSettlementService
         catch (DbUpdateException ex) when (SqlUniqueViolation.TryGetConstraintName(ex, out var name)
                                            && name?.Contains("ClientRequestId", StringComparison.OrdinalIgnoreCase) == true)
         {
-            // A concurrent duplicate of the same settlement won the race; return its result.
+            // The settlement id is already attached to a Sale. Two requests for THIS order cannot get here (the order lock
+            // serialises them and the loser takes the replay path above), so the Sale belongs to something else: another
+            // order, or a Retail checkout that reused the key. Never hand that Sale back; only an exact replay of this very
+            // order is answered, and anything else is a key conflict.
             await transaction.RollbackAsync(cancellationToken);
-            return await ResultForExistingSaleAsync(tenantId, request.SettlementRequestId, cancellationToken, byClientRequest: true);
+            return await ReplayOrRejectByKeyAsync(tenantId, orderId, order.BranchId, request, cancellationToken);
         }
 
         // 7. Stock: exactly once, at settlement, for each tracked line (spec 5.2).
@@ -278,12 +300,53 @@ public sealed class RestoSettlementService : IRestoSettlementService
 
     // ---- Helpers -------------------------------------------------------------------------------
 
-    private async Task<RestoSettlementResultDto> ResultForExistingSaleAsync(
-        Guid tenantId, Guid key, CancellationToken cancellationToken, bool byClientRequest = false)
+    /// <summary>
+    /// THE answer to "this order is already settled": the recorded key with the same payments returns the original
+    /// result; the recorded key with different payments is a mismatch that changes nothing; any other key is simply
+    /// "already settled". Branch scope is re-asserted here so no replay path can skip it.
+    /// </summary>
+    private async Task<RestoSettlementResultDto> ReplayOrRejectAsync(
+        Guid tenantId, Guid orderBranchId, Guid? recordedKey, Guid? saleId, SettleRestoOrderRequest request, CancellationToken cancellationToken)
     {
-        var sale = byClientRequest
-            ? await _db.Sales.AsNoTracking().SingleAsync(s => s.TenantId == tenantId && s.ClientRequestId == key, cancellationToken)
-            : await _db.Sales.AsNoTracking().SingleAsync(s => s.TenantId == tenantId && s.Id == key, cancellationToken);
+        await GuardBranchAsync(orderBranchId, cancellationToken);
+        if (recordedKey != request.SettlementRequestId || saleId is not { } id)
+        {
+            throw new ConflictException(ErrorCodes.RestoOrderAlreadySettled, "This order has already been settled.");
+        }
+
+        var sale = await _db.Sales.AsNoTracking().Include(s => s.Payments)
+            .SingleAsync(s => s.TenantId == tenantId && s.Id == id && s.BranchId == orderBranchId, cancellationToken);
+        return MatchOrReject(sale, request);
+    }
+
+    /// <summary>The unique-violation path: only ever replay this order own Sale, never whichever Sale holds the key.</summary>
+    private async Task<RestoSettlementResultDto> ReplayOrRejectByKeyAsync(
+        Guid tenantId, Guid orderId, Guid orderBranchId, SettleRestoOrderRequest request, CancellationToken cancellationToken)
+    {
+        await GuardBranchAsync(orderBranchId, cancellationToken);
+        var ownSaleId = await _db.RestoOrders.AsNoTracking()
+            .Where(o => o.TenantId == tenantId && o.Id == orderId && o.SettlementRequestId == request.SettlementRequestId)
+            .Select(o => o.SaleId)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (ownSaleId is not { } id)
+        {
+            throw new ConflictException(ErrorCodes.RestoSettlementPayloadMismatch,
+                "That settlement id was already used for a different transaction. Nothing was changed; start the settlement again.");
+        }
+
+        var sale = await _db.Sales.AsNoTracking().Include(s => s.Payments)
+            .SingleAsync(s => s.TenantId == tenantId && s.Id == id && s.BranchId == orderBranchId, cancellationToken);
+        return MatchOrReject(sale, request);
+    }
+
+    private static RestoSettlementResultDto MatchOrReject(Sale sale, SettleRestoOrderRequest request)
+    {
+        if (!RestoSettlementPayloadComparer.Matches(request.Payments, sale))
+        {
+            throw new ConflictException(ErrorCodes.RestoSettlementPayloadMismatch,
+                "This order was already settled with different payments. Nothing was changed; refresh to see what was recorded.");
+        }
+
         return ToResult(sale);
     }
 

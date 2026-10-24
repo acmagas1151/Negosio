@@ -102,6 +102,14 @@ public static class AuthorizationPolicies
     /// location can run the kitchen screen from the same staff who work the till.</summary>
     public const string KdsOperate = "KdsOperate";
 
+    /// <summary>Branch-owned restaurant setup (tables, stations, product-to-station assignment) — Owner/Admin any
+    /// branch, Manager their own branch only (service-enforced via IBranchAccessResolver).</summary>
+    public const string RestoSetupManage = "RestoSetupManage";
+
+    /// <summary>Tenant-wide shared menu definitions (modifier groups/options, product-modifier attachments) —
+    /// Owner/Admin only, so a Manager can never change another branch's menu.</summary>
+    public const string RestoMenuManage = "RestoMenuManage";
+
     private static readonly UserRole[] OwnerAdmin = [UserRole.Owner, UserRole.Admin];
     private static readonly UserRole[] ManagementRoles = [UserRole.Owner, UserRole.Admin, UserRole.Manager];
     private static readonly UserRole[] PosRoles = [UserRole.Owner, UserRole.Admin, UserRole.Manager, UserRole.Cashier];
@@ -197,6 +205,14 @@ public static class AuthorizationPolicies
         options.AddPolicy(KdsOperate, policy =>
             policy.RequireAuthenticatedUser()
                   .RequireClaim(JwtTokenGenerator.RoleClaimType, RoleNames(KdsRoles)));
+
+        options.AddPolicy(RestoSetupManage, policy =>
+            policy.RequireAuthenticatedUser()
+                  .RequireClaim(JwtTokenGenerator.RoleClaimType, RoleNames(ManagementRoles)));
+
+        options.AddPolicy(RestoMenuManage, policy =>
+            policy.RequireAuthenticatedUser()
+                  .RequireClaim(JwtTokenGenerator.RoleClaimType, RoleNames(OwnerAdmin)));
 
         return options;
     }

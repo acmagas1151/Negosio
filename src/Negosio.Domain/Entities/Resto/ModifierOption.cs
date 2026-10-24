@@ -1,4 +1,4 @@
-using Negosio.Domain.Common;
+﻿using Negosio.Domain.Common;
 
 namespace Negosio.Domain.Entities;
 
@@ -39,6 +39,17 @@ public class ModifierOption : Entity
         }
 
         Name = name.Trim();
+        Touch();
+    }
+
+    public void SetPriceDelta(decimal priceDelta)
+    {
+        if (priceDelta < 0m)
+        {
+            throw new ArgumentOutOfRangeException(nameof(priceDelta), "A modifier's price delta cannot be negative.");
+        }
+
+        PriceDelta = priceDelta;
         Touch();
     }
 

@@ -520,6 +520,10 @@ namespace Negosio.Infrastructure.Persistence.Migrations.TenantDb
                     b.HasIndex("TenantId")
                         .HasDatabaseName("IX_ModifierGroups_TenantId");
 
+                    b.HasIndex("TenantId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ModifierGroups_TenantId_Name");
+
                     b.ToTable("ModifierGroups", (string)null);
                 });
 
@@ -558,6 +562,10 @@ namespace Negosio.Infrastructure.Persistence.Migrations.TenantDb
 
                     b.HasIndex("TenantId", "ModifierGroupId")
                         .HasDatabaseName("IX_ModifierOptions_TenantId_ModifierGroupId");
+
+                    b.HasIndex("TenantId", "ModifierGroupId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ModifierOptions_TenantId_ModifierGroupId_Name");
 
                     b.ToTable("ModifierOptions", (string)null);
                 });
@@ -1406,6 +1414,47 @@ namespace Negosio.Infrastructure.Persistence.Migrations.TenantDb
                     b.ToTable("RestoOrderRounds", (string)null);
                 });
 
+            modelBuilder.Entity("Negosio.Domain.Entities.RestoProductStation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("StationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("StationId");
+
+                    b.HasIndex("TenantId", "StationId")
+                        .HasDatabaseName("IX_RestoProductStations_TenantId_StationId");
+
+                    b.HasIndex("TenantId", "BranchId", "ProductId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_RestoProductStations_TenantId_BranchId_ProductId");
+
+                    b.ToTable("RestoProductStations", (string)null);
+                });
+
             modelBuilder.Entity("Negosio.Domain.Entities.RestoStation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1437,6 +1486,10 @@ namespace Negosio.Infrastructure.Persistence.Migrations.TenantDb
 
                     b.HasIndex("TenantId", "BranchId")
                         .HasDatabaseName("IX_RestoStations_TenantId_BranchId");
+
+                    b.HasIndex("TenantId", "BranchId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RestoStations_TenantId_BranchId_Name");
 
                     b.ToTable("RestoStations", (string)null);
                 });
@@ -1472,6 +1525,10 @@ namespace Negosio.Infrastructure.Persistence.Migrations.TenantDb
 
                     b.HasIndex("TenantId", "BranchId")
                         .HasDatabaseName("IX_RestoTables_TenantId_BranchId");
+
+                    b.HasIndex("TenantId", "BranchId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RestoTables_TenantId_BranchId_Name");
 
                     b.ToTable("RestoTables", (string)null);
                 });
@@ -2261,6 +2318,27 @@ namespace Negosio.Infrastructure.Persistence.Migrations.TenantDb
                         .WithMany("Rounds")
                         .HasForeignKey("RestoOrderId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Negosio.Domain.Entities.RestoProductStation", b =>
+                {
+                    b.HasOne("Negosio.Domain.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Negosio.Domain.Entities.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Negosio.Domain.Entities.RestoStation", null)
+                        .WithMany()
+                        .HasForeignKey("StationId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

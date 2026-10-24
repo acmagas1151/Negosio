@@ -1,7 +1,8 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Negosio.Api.Authorization;
 using Negosio.Application.Resto;
+using Negosio.Domain.Enums;
 
 namespace Negosio.Api.Controllers;
 
@@ -17,13 +18,44 @@ public sealed class RestoOrdersController : ControllerBase
     private readonly IRestoOrderService _orders;
     private readonly IRestoSettlementService _settlement;
     private readonly IRestoReleaseQueryService _releases;
+    private readonly IRestoOrderListService _orderList;
+    private readonly IRestoStockCheckService _stockCheck;
 
-    public RestoOrdersController(IRestoOrderService orders, IRestoSettlementService settlement, IRestoReleaseQueryService releases)
+    public RestoOrdersController(
+        IRestoOrderService orders,
+        IRestoSettlementService settlement,
+        IRestoReleaseQueryService releases,
+        IRestoOrderListService orderList,
+        IRestoStockCheckService stockCheck)
     {
         _orders = orders;
         _settlement = settlement;
         _releases = releases;
+        _orderList = orderList;
+        _stockCheck = stockCheck;
     }
+
+    /// <summary>
+    /// Orders for the caller's branch, newest first. Defaults to Open; <c>mine</c> limits to the caller's own.
+    /// Keyset-paged: pass <c>nextAfterId</c> back as <c>afterId</c>; a cursor outside the caller's scope is a 400.
+    /// <c>limit</c> defaults to 50, capped at 200.
+    /// </summary>
+    [HttpGet]
+    [ProducesResponseType(typeof(RestoKeysetPageDto<RestoOrderListRowDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<RestoKeysetPageDto<RestoOrderListRowDto>>> List(
+        [FromQuery] Guid? branchId, [FromQuery] RestoOrderStatus? status, [FromQuery] bool mine,
+        [FromQuery] Guid? afterId, [FromQuery] int? limit, CancellationToken cancellationToken)
+        => Ok(await _orderList.ListAsync(branchId, status, mine, afterId, limit, cancellationToken));
+
+    /// <summary>
+    /// Read-only stock preview for <c>Settlement</c> (default) or <c>UnpaidClosure</c>. Only Open orders are checkable;
+    /// anything else comes back with <c>applicable: false</c> and a reason.
+    /// </summary>
+    [HttpGet("{id:guid}/stock-check")]
+    [ProducesResponseType(typeof(RestoStockCheckDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<RestoStockCheckDto>> StockCheck(
+        Guid id, [FromQuery] RestoStockCheckPurpose purpose = RestoStockCheckPurpose.Settlement, CancellationToken cancellationToken = default)
+        => Ok(await _stockCheck.GetAsync(id, purpose, cancellationToken));
 
     [HttpPost]
     [ProducesResponseType(typeof(RestoOrderDto), StatusCodes.Status201Created)]

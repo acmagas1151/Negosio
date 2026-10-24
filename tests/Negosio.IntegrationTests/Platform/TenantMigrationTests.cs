@@ -1,4 +1,4 @@
-using System.Net.Http.Json;
+﻿using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -102,8 +102,9 @@ public class TenantMigrationTests : IntegrationTest
         await using (var db = await factory.CreateAsync(tenantId))
         {
             // Confirms the rollback actually took the two Pickup-plan migrations, the FulfillmentCancel-
-            // and CashMovement-approver migrations, and the RestoPos migration back out.
-            (await db.Database.GetPendingMigrationsAsync()).Should().HaveCount(6);
+            // and CashMovement-approver migrations, the RestoPos migration and the M7 product-station /
+            // name-uniqueness migration (its Down runs here too) back out.
+            (await db.Database.GetPendingMigrationsAsync()).Should().HaveCount(7);
 
             await db.Database.MigrateAsync(); // forward again to latest — what a real deploy does
             (await db.Database.GetPendingMigrationsAsync()).Should().BeEmpty();

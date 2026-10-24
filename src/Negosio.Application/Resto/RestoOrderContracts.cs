@@ -67,7 +67,8 @@ public sealed record RestoItemDto(
     decimal NetAmount,
     RestoKitchenStatus? KitchenStatus,
     DateTime? VoidedAtUtc,
-    IReadOnlyList<RestoModifierDto> Modifiers);
+    IReadOnlyList<RestoModifierDto> Modifiers,
+    string? KitchenNote = null);
 
 public sealed record RestoRoundDto(Guid Id, int RoundNumber, RestoOrderRoundStatus Status, DateTime? ReleasedAtUtc, IReadOnlyList<RestoItemDto> Items);
 

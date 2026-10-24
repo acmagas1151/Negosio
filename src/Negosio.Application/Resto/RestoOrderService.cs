@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Negosio.Application.Abstractions;
 using Negosio.Application.Auth;
@@ -270,6 +270,22 @@ public sealed class RestoOrderService : IRestoOrderService
             throw new BusinessRuleException(ErrorCodes.RestoStationInactive, "That station is not active.");
         }
 
+        // D-19: the item must go to the station this branch has mapped it to (or the single-station default), so a
+        // stale or hand-built request can never mis-route a ticket. The inactive check above runs first so a disabled
+        // mapped station is reported as disabled rather than as a mismatch.
+        var resolution = (await RestoStationResolver.ResolveAsync(_db, tenantId, order.BranchId, [product.Id], cancellationToken))[product.Id];
+        if (resolution.State == RestoStationState.Unassigned)
+        {
+            throw new BusinessRuleException(ErrorCodes.RestoStationNotAssigned,
+                "This item has no kitchen station assigned. Ask a manager to assign one in Restaurant setup.");
+        }
+
+        if (resolution.StationId != station.Id)
+        {
+            throw new BusinessRuleException(ErrorCodes.RestoStationMismatch,
+                "That item is prepared at a different station. Refresh the menu and try again.");
+        }
+
         var (options, groups) = await LoadModifiersAsync(tenantId, request.ModifierOptionIds, product.Id, cancellationToken);
 
         var discount = request.Discount ?? new CheckoutDiscountInput();
@@ -440,7 +456,8 @@ public sealed class RestoOrderService : IRestoOrderService
         i.KitchenStatus, i.VoidedAtUtc,
         i.Modifiers.OrderBy(m => m.CreatedAtUtc)
             .Select(m => new RestoModifierDto(m.ModifierGroupNameSnapshot, m.ModifierOptionNameSnapshot, m.PriceDeltaSnapshot))
-            .ToList());
+            .ToList(),
+        i.KitchenNote);
 
     private async Task<(List<ModifierOption> Options, Dictionary<Guid, ModifierGroup> Groups)> LoadModifiersAsync(
         Guid tenantId, IReadOnlyList<Guid> optionIds, Guid productId, CancellationToken cancellationToken)

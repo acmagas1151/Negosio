@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -279,6 +279,20 @@ public class RestoKdsTests : RestoTestBase
             return station.Id;
         });
 
+        // D-19 gives every product exactly one station per branch: with two active stations the kitchen product is
+        // mapped to Kitchen and a second product is mapped to Bar (test updated for D-19; it previously sent the same
+        // product to both stations).
+        var barCategory = await CreateCategoryAsync("Bar items");
+        var barProduct = await CreateSimpleProductAsync(barCategory.Id, "House cocktail", sku: "BAR-1");
+        var kitchenProductId = await InScopeAsync(db => db.ProductVariants.Where(v => v.Id == setup.VariantId).Select(v => v.ProductId).SingleAsync());
+        await InScopeAsync(async db =>
+        {
+            db.RestoProductStations.Add(RestoProductStation.Create(setup.TenantId, setup.BranchId, kitchenProductId, setup.StationId));
+            db.RestoProductStations.Add(RestoProductStation.Create(setup.TenantId, setup.BranchId, barProduct.Product.Id, otherStationId));
+            await db.SaveChangesAsync();
+            return true;
+        });
+
         var (_, kitchenItemId) = await OpenWithReleasedItemAsync(setup);
 
         var barTable = await InScopeAsync(async db =>
@@ -291,7 +305,7 @@ public class RestoKdsTests : RestoTestBase
         var barOrder = await OpenOrderAsync(setup, barTable);
         barOrder = await AddRoundAsync(barOrder);
         var barRoundId = barOrder.Rounds.Single().Id;
-        var barSetup = setup with { StationId = otherStationId };
+        var barSetup = setup with { StationId = otherStationId, VariantId = barProduct.Variants.Single().Id };
         barOrder = await AddItemAsync(barOrder, barRoundId, barSetup, 1m);
         barOrder = await ReleaseRoundAsync(barOrder, barRoundId);
         var barItemId = barOrder.Rounds.Single().Items.Single().Id;

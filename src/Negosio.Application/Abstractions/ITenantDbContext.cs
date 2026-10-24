@@ -67,6 +67,8 @@ public interface ITenantDbContext : IAsyncDisposable
     // RestoPOS
     DbSet<RestoStation> RestoStations { get; }
 
+    DbSet<RestoProductStation> RestoProductStations { get; }
+
     DbSet<RestoTable> RestoTables { get; }
 
     DbSet<ModifierGroup> ModifierGroups { get; }

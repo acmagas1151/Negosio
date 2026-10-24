@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Negosio.Application.Auth;
 using Negosio.Application.Branches;
@@ -55,6 +55,14 @@ public static class DependencyInjection
         services.AddScoped<IRestoReleaseQueryService, RestoReleaseQueryService>();
         services.AddScoped<IPayoReleaseWorkerService, PayoReleaseWorkerService>();
         services.AddScoped<IRestoKdsService, RestoKdsService>();
+        services.AddScoped<IRestoTableService, RestoTableService>();
+        services.AddScoped<IRestoStationService, RestoStationService>();
+        services.AddScoped<IRestoModifierService, RestoModifierService>();
+        services.AddScoped<IRestoProductSetupService, RestoProductSetupService>();
+        services.AddScoped<IRestoMenuService, RestoMenuService>();
+        services.AddScoped<IRestoTableBoardService, RestoTableBoardService>();
+        services.AddScoped<IRestoOrderListService, RestoOrderListService>();
+        services.AddScoped<IRestoStockCheckService, RestoStockCheckService>();
         // Process-wide: failing orders stay in backoff across worker cycles. Resets on restart by design (M3).
         services.AddSingleton<FailureBackoff<(Guid TenantId, Guid OrderId)>>();
         // Process-wide resume point per tenant, so a pass that stops at its page budget continues on the next poll.

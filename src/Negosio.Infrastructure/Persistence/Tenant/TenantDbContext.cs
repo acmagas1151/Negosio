@@ -77,6 +77,8 @@ public sealed class TenantDbContext : DbContext, ITenantDbContext
 
     public DbSet<RestoStation> RestoStations => Set<RestoStation>();
 
+    public DbSet<RestoProductStation> RestoProductStations => Set<RestoProductStation>();
+
     public DbSet<RestoTable> RestoTables => Set<RestoTable>();
 
     public DbSet<ModifierGroup> ModifierGroups => Set<ModifierGroup>();

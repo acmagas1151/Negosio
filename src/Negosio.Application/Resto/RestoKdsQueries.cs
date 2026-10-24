@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Negosio.Application.Abstractions;
 using Negosio.Domain.Enums;
 
@@ -18,6 +18,68 @@ internal static class RestoKdsQueries
         string ProductName, string? VariantName, decimal Quantity, string? KitchenNote, RestoKitchenStatus KitchenStatus,
         DateTime ReleasedAtUtc, Guid? TableId, string? TableName, string? DisplayLabel, IReadOnlyList<RestoModifierDto> Modifiers);
 
+    /// <summary>One eligible kitchen item with the scalar columns the feed projects.</summary>
+    internal sealed class EligibleRow
+    {
+        public Guid Id { get; init; }
+        public Guid OrderId { get; init; }
+        public Guid RoundId { get; init; }
+        public int RoundNumber { get; init; }
+        public Guid BranchId { get; init; }
+        public Guid StationId { get; init; }
+        public string StationName { get; init; } = string.Empty;
+        public string ProductName { get; init; } = string.Empty;
+        public string? VariantName { get; init; }
+        public decimal Quantity { get; init; }
+        public string? KitchenNote { get; init; }
+        public RestoKitchenStatus KitchenStatus { get; init; }
+        public DateTime ReleasedAtUtc { get; init; }
+        public DateTime CreatedAtUtc { get; init; }
+        public Guid? TableId { get; init; }
+        public string? DisplayLabel { get; init; }
+    }
+
+    /// <summary>
+    /// THE single definition of "a ticket the kitchen may still act on": a released, non-voided item that is not yet
+    /// Served, on an Open order or on a Settled order whose Sale is still Completed. The polling feed and the station
+    /// impact read both start from this query so they cannot drift apart.
+    /// </summary>
+    internal static IQueryable<EligibleRow> EligibleItems(ITenantDbContext db, Guid tenantId) =>
+        from i in db.RestoOrderItems.AsNoTracking()
+        join r in db.RestoOrderRounds.AsNoTracking() on i.RestoOrderRoundId equals r.Id
+        join o in db.RestoOrders.AsNoTracking() on r.RestoOrderId equals o.Id
+        where i.TenantId == tenantId
+            && i.VoidedAtUtc == null
+            && r.Status == RestoOrderRoundStatus.Released
+            && (i.KitchenStatus == RestoKitchenStatus.Pending
+                || i.KitchenStatus == RestoKitchenStatus.Acknowledged
+                || i.KitchenStatus == RestoKitchenStatus.Ready)
+            // Open: no Sale exists yet. Settled: a voided Sale must be excluded explicitly — VoidSaleService
+            // never touches RestoOrder (R9), so the order stays Settled and would otherwise still pass this
+            // filter for a transaction that no longer exists.
+            && (o.Status == RestoOrderStatus.Open
+                || (o.Status == RestoOrderStatus.Settled
+                    && (o.SaleId == null || db.Sales.Any(s => s.Id == o.SaleId && s.Status == SaleStatus.Completed))))
+        select new EligibleRow
+        {
+            Id = i.Id,
+            OrderId = o.Id,
+            RoundId = r.Id,
+            RoundNumber = r.RoundNumber,
+            BranchId = o.BranchId,
+            StationId = i.StationId,
+            StationName = i.StationNameSnapshot,
+            ProductName = i.ProductNameSnapshot,
+            VariantName = i.VariantNameSnapshot,
+            Quantity = i.Quantity,
+            KitchenNote = i.KitchenNote,
+            KitchenStatus = i.KitchenStatus!.Value,
+            ReleasedAtUtc = r.ReleasedAtUtc!.Value,
+            CreatedAtUtc = i.CreatedAtUtc,
+            TableId = o.TableId,
+            DisplayLabel = o.DisplayLabel,
+        };
+
     public static async Task<KeysetPage<TicketRow, Guid>> ActiveTicketsPageAsync(
         ITenantDbContext db,
         Guid tenantId,
@@ -27,41 +89,7 @@ internal static class RestoKdsQueries
         int limit,
         CancellationToken cancellationToken)
     {
-        var query =
-            from i in db.RestoOrderItems.AsNoTracking()
-            join r in db.RestoOrderRounds.AsNoTracking() on i.RestoOrderRoundId equals r.Id
-            join o in db.RestoOrders.AsNoTracking() on r.RestoOrderId equals o.Id
-            where i.TenantId == tenantId
-                && i.VoidedAtUtc == null
-                && r.Status == RestoOrderRoundStatus.Released
-                && (i.KitchenStatus == RestoKitchenStatus.Pending
-                    || i.KitchenStatus == RestoKitchenStatus.Acknowledged
-                    || i.KitchenStatus == RestoKitchenStatus.Ready)
-                // Open: no Sale exists yet. Settled: a voided Sale must be excluded explicitly — VoidSaleService
-                // never touches RestoOrder (R9), so the order stays Settled and would otherwise still pass this
-                // filter for a transaction that no longer exists.
-                && (o.Status == RestoOrderStatus.Open
-                    || (o.Status == RestoOrderStatus.Settled
-                        && (o.SaleId == null || db.Sales.Any(s => s.Id == o.SaleId && s.Status == SaleStatus.Completed))))
-            select new
-            {
-                i.Id,
-                OrderId = o.Id,
-                RoundId = r.Id,
-                r.RoundNumber,
-                o.BranchId,
-                i.StationId,
-                StationName = i.StationNameSnapshot,
-                ProductName = i.ProductNameSnapshot,
-                VariantName = i.VariantNameSnapshot,
-                i.Quantity,
-                i.KitchenNote,
-                KitchenStatus = i.KitchenStatus!.Value,
-                ReleasedAtUtc = r.ReleasedAtUtc!.Value,
-                i.CreatedAtUtc,
-                o.TableId,
-                o.DisplayLabel,
-            };
+        var query = EligibleItems(db, tenantId);
 
         if (branchScope is { } scope)
         {

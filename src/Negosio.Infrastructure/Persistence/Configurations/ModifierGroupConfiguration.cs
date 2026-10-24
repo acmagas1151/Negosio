@@ -27,6 +27,10 @@ public sealed class ModifierGroupConfiguration : IEntityTypeConfiguration<Modifi
         builder.Navigation(g => g.Options).UsePropertyAccessMode(PropertyAccessMode.Field);
 
         builder.HasIndex(g => g.TenantId).HasDatabaseName("IX_ModifierGroups_TenantId");
+
+        // D-23: a group name is unique within a tenant (case-insensitive under the default collation).
+        builder.HasIndex(g => new { g.TenantId, g.Name }).IsUnique()
+            .HasDatabaseName("UX_ModifierGroups_TenantId_Name");
     }
 }
 
@@ -49,5 +53,9 @@ public sealed class ModifierOptionConfiguration : IEntityTypeConfiguration<Modif
 
         builder.HasIndex(o => new { o.TenantId, o.ModifierGroupId })
             .HasDatabaseName("IX_ModifierOptions_TenantId_ModifierGroupId");
+
+        // D-23: an option name is unique within its group.
+        builder.HasIndex(o => new { o.TenantId, o.ModifierGroupId, o.Name }).IsUnique()
+            .HasDatabaseName("UX_ModifierOptions_TenantId_ModifierGroupId_Name");
     }
 }
