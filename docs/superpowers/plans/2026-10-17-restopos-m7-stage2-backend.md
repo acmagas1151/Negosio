@@ -1,6 +1,6 @@
 # RestoPOS M7 — Stage 2: Setup, Menu, Board, Order-List, Stock-Check and Settlement-Hardening APIs (B1–B10)
 
-> **Status: REVISED (rev 2) — plan only. No backend code has been written, no migration authored or applied, nothing committed.** Execution starts only after the user authorizes it. Commit steps are conditional: nothing is committed, merged or pushed unless the user explicitly instructs. **The migration is *authored* in Task 2 and is *never applied* to any dev database without an explicit instruction.**
+> **Status: IMPLEMENTED on branch `resto_pos_m7_stage2` (uncommitted) — see "Execution record" at the end of this file for the actual results and every deviation from this plan.** The migration is authored, reviewed as SQL text and guarded, and has **never been applied to any persistent database**. Commits, merges and pushes remain separately controlled.
 > **Rev 2 (review corrections applied):** (1) database uniqueness constraints + duplicate-data guard/preflight (D-23) and a branch from the **committed Stage 1 tip**; (2) settlement fixtures use bill-covering amounts and the plan states that `PaymentResolver` allocates **sequentially** (order-dependent); (3) concurrent *mismatch* test and replay-after-session-close / branch-authorization tests added; (4) stock check has explicit **purposes** (Settlement / UnpaidClosure) and defined behaviour for non-open orders; (5) pagination anchors are scoped by tenant + branch + ownership and an out-of-scope cursor is a `400`; (6) Task 4's cross-task test moved to the attachment task; (7) station impact reuses the **M5 KDS eligibility** (extracted, parity-tested); (8) bulk assignment is **atomic** with documented conflict behaviour. A second existing test (`TenantMigrationTests`' pending-migration count) is also touched and listed.
 > **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans`. Steps use checkbox (`- [ ]`) syntax.
 
@@ -13,7 +13,7 @@
 **Specs:** `docs/superpowers/specs/2026-10-17-restopos-m7-frontend-design.md` (rev 4) §3–§4.1 and decisions D-1, D-2, D-19–D-22; frontend consumers in Stages 3–7.
 
 ## Global Constraints
-- **Exactly one migration, authored but never applied by this plan:** `AddRestoProductStationsAndNameUniqueness` = the `RestoProductStations` table (B5) + four unique indexes (tables, stations, modifier groups, modifier options) + four duplicate-data guards that fail the migration cleanly before any index is created. Integration tests are safe: `NegosioApiFactory` provisions throw-away `Negosio_Test_*` databases and migrates only those.
+- **Exactly one migration, authored and applied only to disposable test databases — never to a persistent (development, staging or production) database by this plan:** `AddRestoProductStationsAndNameUniqueness` = the `RestoProductStations` table (B5) + four unique indexes (tables, stations, modifier groups, modifier options) + four duplicate-data guards that fail the migration cleanly before any index is created. Integration tests are safe: `NegosioApiFactory` provisions throw-away `Negosio_Test_*` databases and migrates only those.
 - **Do not start the dev API on this branch** (`dotnet run`, VS, or `ASPNETCORE_ENVIRONMENT=Development`): `appsettings.Development.json` sets `Database:MigrateOnStartup: true`, which would run `MigrateAsync()` on **every mapped dev tenant database** (`Program.cs:ApplyMigrationsAsync`) and apply the migration. If the API must run, set `Database__MigrateOnStartup=false` in the environment first. Full-stack verification (including the pending Stage 1 real-API permissions round trip) waits for the explicit apply instruction.
 - **Branch precondition:** Stage 2 branches from the **committed Stage 1 tip** (Task 0). If Stage 1 is not committed yet, **stop and ask** — do not branch from `018805a` and do not commit Stage 1 on your own.
 - Authorization follows ownership: branch-owned data (tables, stations, station assignments) — Owner/Admin any branch, **Manager own branch only** (`IBranchAccessResolver`); tenant-wide shared definitions (modifier groups/options, product↔modifier attachments) — **Owner/Admin only**. Reads: POS roles; stations also KitchenStaff (KDS filter).
@@ -68,7 +68,7 @@
 | `…/Configurations/RestoTableConfiguration.cs`, `RestoStationConfiguration.cs`, `ModifierGroupConfiguration.cs` (also configures options) | modify | four unique name indexes |
 | `src/Negosio.Application/Abstractions/ITenantDbContext.cs`, `src/Negosio.Infrastructure/Persistence/Tenant/TenantDbContext.cs` | modify | `DbSet<RestoProductStation>` |
 | `src/Negosio.Infrastructure/Persistence/Migrations/Tenant/*_AddRestoProductStationsAndNameUniqueness*.cs` + snapshot | create (generated, then hand-edited for the guards) | **authored, not applied** |
-| `docs/superpowers/plans/artifacts/2026-10-18-resto-uniqueness-preflight.sql` | create | read-only duplicate finder (not executed by this plan) |
+| `docs/superpowers/plans/sql/2026-10-18-resto-uniqueness-preflight.sql` | create | read-only duplicate finder (not executed by this plan) |
 | `src/Negosio.Application/Common/ErrorCodes.cs` | modify | new codes |
 | `src/Negosio.Api/Authorization/AuthorizationPolicies.cs` | modify | `RestoSetupManage`, `RestoMenuManage` |
 | `src/Negosio.Application/Resto/RestoSetupContracts.cs`, `RestoSetupValidators.cs`, `RestoSetupAccess.cs` | create | DTOs, validation, role helpers |
@@ -298,7 +298,7 @@ public abstract class RestoSetupTestBase : RestoReportTestBase
 
 ---
 
-### Task 2: Schema — the one migration (B5 table + name uniqueness + duplicate guards), **authored, not applied**
+### Task 2: Schema — the one migration (B5 table + name uniqueness + duplicate guards), **authored; applied only to disposable test databases, not to any persistent database**
 
 **Files:** create `RestoProductStation.cs`, `RestoProductStationConfiguration.cs`, the generated migration, the preflight SQL artifact, `SchemaUniquenessMigrationGuardTests.cs`; modify four configurations, `ITenantDbContext`, `TenantDbContext`, `TenantMigrationTests.cs`.
 
@@ -408,7 +408,7 @@ IF EXISTS (SELECT 1 FROM [ModifierOptions] GROUP BY [TenantId], [ModifierGroupId
 ```
 `Down` stays as generated (drops the four unique indexes and the table); it is exercised by `TenantMigrationTests` and the guard test.
 - [ ] **Step 6: Review the generated diff** — `Up` must contain only: the four guards, `CreateTable RestoProductStations` (+ its FKs and two indexes), and the four unique `CreateIndex` calls; the snapshot changes only by that entity and those indexes. **If anything else appears (snapshot drift), stop and report.** Produce the SQL for review **without a database**: `dotnet ef migrations script 20261006045817_AddRestoM2Lifecycle AddRestoProductStationsAndNameUniqueness --context TenantDbContext --project src/Negosio.Infrastructure --startup-project src/Negosio.Api` — paste the script into the review. **Do not run it anywhere.**
-- [ ] **Step 7: Preflight artifact** — create `docs/superpowers/plans/artifacts/2026-10-18-resto-uniqueness-preflight.sql` (read-only; **not executed by this plan**):
+- [ ] **Step 7: Preflight artifact** — create `docs/superpowers/plans/sql/2026-10-18-resto-uniqueness-preflight.sql` (read-only; **not executed by this plan**):
 
 ```sql
 -- Run against EACH tenant database BEFORE the migration is applied. Read-only. Any row returned must be renamed by a human
@@ -2143,14 +2143,14 @@ public async Task<RestoStockCheckDto> GetAsync(Guid orderId, RestoStockCheckPurp
 - [ ] **Step 1: Static:** `dotnet build` (0 errors, no new warnings in touched files); `dotnet test tests/Negosio.UnitTests` (257 + the new `SetPriceDelta`/unique-violation-helper tests).
 - [ ] **Step 2: Full regression checkpoint (required by the verification plan at the end of Stage 2):** `dotnet test tests/Negosio.IntegrationTests` — the whole suite (≈ 30+ minutes; run it in the background and read the result when it finishes). **Report every failure verbatim and investigate it.** If `DeliveryReceiptConcurrencyTests.Two_concurrent_mark_delivered_calls_on_the_same_delivery_only_one_succeeds` is the only failure, state that it is the documented pre-existing flake (`docs/known-issues/…`) and show that it is unrelated; any other failure is treated as a possible regression until shown otherwise. Never claim "all green" with a failure outstanding.
 - [ ] **Step 3: Existing-behaviour proof:** list the pre-existing tests touched — exactly two: the multi-station `RestoKdsTests` case (Task 8) and `TenantMigrationTests`' pending-migration count 6→7 (Task 2) — and confirm no other existing test file changed. Confirm the 23 `RestoKdsTests` passed unchanged after the Task 4 refactor.
-- [ ] **Step 4: Migration audit:** confirm `git status` shows the new migration files and the snapshot; that **no real database was touched** (no `dotnet ef database update`, no API run, no preflight executed); attach the offline idempotent SQL script text and the preflight artifact to the review. State plainly: *authored, reviewed, guarded, not applied.*
+- [ ] **Step 4: Migration audit:** confirm `git status` shows the new migration files and the snapshot; that **no persistent database was touched** (no `dotnet ef database update`, no API run, no preflight executed; the only databases migrated are the disposable `Negosio_Test_*` ones the test factory creates and drops); attach the offline idempotent SQL script text and the preflight artifact to the review. State plainly: *authored, reviewed, guarded; applied to disposable test databases only; not applied to any persistent database.*
 - [ ] **Step 5: Documentation:** update `handover.md`, `C:\Users\Ace\Desktop\negosio-status.md`, the M7 spec (Stage 2 status, endpoint list as built, any deviation from this plan) and this plan's banner; keep completed and proposed work clearly separate. Record: the real-API Stage 1 permissions round trip and all full-stack walkthroughs remain **pending** until the migration-apply instruction, and that applying requires the preflight first.
 - [ ] **Step 6: Commit (only if instructed).** Suggested split is noted per task; docs last.
 
 ## Acceptance (Stage 2)
 - All ten backend tasks behave as specified, with the role/tenant/branch matrix proven by tests (Owner/Admin-only shared definitions: Manager gets 403; Manager own-branch-only setup; KitchenStaff read-only stations).
 - D-2 (impact reads, never stranding; live tickets equal the KDS feed), D-19, D-20 (both recoveries proven end to end), D-21 (exact rule; sequential-allocation behaviour stated and tested; concurrent identical **and** conflicting retries; replay after session close; branch authorization on replay), D-22, D-23 (database uniqueness + guards), D-27 (scoped cursors), D-28 (atomic bulk).
-- Exactly one migration authored (`AddRestoProductStationsAndNameUniqueness`), reviewed as SQL text, guarded against existing duplicates, preflight written — **not applied** to any database.
+- Exactly one migration authored (`AddRestoProductStationsAndNameUniqueness`), reviewed as SQL text, guarded against existing duplicates, preflight written — applied to disposable test databases only, **not applied to any persistent database**.
 - Full backend suite run at the checkpoint with every failure reported accurately.
 
 ## Self-review
@@ -2158,3 +2158,30 @@ public async Task<RestoStockCheckDto> GetAsync(Guid orderId, RestoStockCheckPurp
 - **Placeholders:** none in behaviour or assertions. Where a helper/DTO name or exact signature must be confirmed against the code (e.g. `SqlUniqueViolation`, `PagedResult` factory, `LockAndLoadAsync` nullability, the world fixture's members), the step says so explicitly; compile feedback during execution may adjust syntax, never behaviour.
 - **Type consistency:** DTO/enum names are defined once in Task 1 and used verbatim afterwards. Policy names `RestoSetupManage`/`RestoMenuManage`; service interfaces `IRestoTableService`, `IRestoStationService`, `IRestoModifierService`, `IRestoProductSetupService`, `IRestoMenuService`, `IRestoTableBoardService`, `IRestoOrderListService`, `IRestoStockCheckService`.
 - **Risks called out:** `MigrateOnStartup` in Development (guarded); the GUID keyset comparison must be copied from the KDS queries; EF navigation-add of options (explicit `Add`); the D-19 test update; the `TenantMigrationTests` count; B9 touches the M2 settlement path (guarded by the unchanged `RestoSettlementTests`/`RestoPayoReleaseTests`); the M5 eligibility extraction (guarded by the 23 KDS tests + parity test); case-insensitive collation assumption.
+
+
+---
+
+## Execution record (2026-10-18)
+
+**Branch:** `resto_pos_m7_stage2`, created from the committed Stage 1 tip `7b4aad2` (Stage 1 committed as `4359dd3` Modal/theme/Vitest, `2458330` permissions/Return/capabilities, `7b4aad2` tooling + docs; each commit was built, type-checked, linted and tested on its own via a stash of everything later). Nothing from Stage 2 is committed.
+
+**Safety:** `Database__MigrateOnStartup=false` was exported for every shell that ran a .NET command; the dev API was never started; `dotnet ef` was used only to generate the migration and a SQL script (no `database update`). Integration tests migrate throw-away `Negosio_Test_*` databases only.
+
+**Results** are recorded in `handover.md` (test counts, the full-suite run and any failures, reported as they were).
+
+### Deviations from the plan (all deliberate; none changes a decision)
+1. **`RestoKdsQueries.EligibleRow` is a class with `init` properties, not a positional record.** The positional-record projection could not be translated once the feed ordered by `CreatedAtUtc` (10 KDS tests failed with a 500; the 23 existing KDS tests caught it). The eligibility predicate itself is unchanged and shared with the station impact read.
+2. **D-19 check order:** the existing station-exists and station-inactive checks run **before** the resolved-station checks, so a disabled mapped station is reported as `RESTO_STATION_INACTIVE` rather than as a mismatch.
+3. **Menu branch scoping:** a branch-scoped user (Cashier) who names another branch gets `403 BRANCH_FORBIDDEN` (the `ResolveTargetBranchAsync` rule used by the other write/target endpoints), not a silent fall-back to their own branch. Omitting `branchId` gives their own branch. The table board behaves the same way.
+4. **Conflict mapping inspects the whole exception chain.** A real run of the concurrent-bulk test produced a SQL deadlock (1205) that EF wraps in an `InvalidOperationException`; the plan only caught `DbUpdateException`. Both the single-set and the bulk path now treat a unique violation on the assignment index **or** a deadlock victim as `409 RESTO_STATION_ASSIGNMENT_CONFLICT` with everything rolled back.
+5. **B9 has one more guard than planned:** after taking the register-session lock, the order is re-read and a Settled order is answered by the replay rules *before* the session-open check, so a duplicate that waited for the lock still replays after the session was closed in the meantime.
+6. **B9 audit finding (existing behaviour):** the old unique-violation handler returned *whichever Sale held the settlement key* (looked up by client request id across the tenant) without checking branch, order or payload. Two requests for one order cannot reach it (the order lock serialises them), so it was reachable only when the key had been used by a different order or a Retail checkout — where it returned that other Sale's details. It now replays only this order's own Sale (payload-compared) and otherwise answers `409 RESTO_SETTLEMENT_PAYLOAD_MISMATCH` ("settlement id already used for a different transaction") without exposing the other Sale.
+7. **Red baseline for B9** was captured after the fact: with the old `RestoSettlementService` temporarily restored, 10 of the 15 `RestoSettlementRetryTests` failed (including the key-reuse test); the new code was then put back.
+8. **Tests:** the Setup test namespace is `Negosio.IntegrationTests.Resto.RestoSetup` (a namespace named `Setup` collides with the `Setup` record in `RestoTestBase`); the settlement tests use fixtures that exactly cover the bill; the unpaid-closure stock test uses concrete quantities (6 consumed, 20 pending) instead of conditionals; one stock-check test needed a table created in the same tenant rather than a second registration with the same owner email.
+9. **`SqlUniqueViolation` already existed** in `Negosio.Application/Common`; nothing was added. The generated snapshot keeps its previous `Migrations.TenantDb` namespace (only the content changed).
+10. **SQL artifacts moved** from `docs/superpowers/plans/artifacts/` to `docs/superpowers/plans/sql/` because `.gitignore` ignores any `artifacts/` directory (they would never have been committed).
+11. **Deadlock/unique classification extracted and tightened** to `RestoSqlConflicts` (public so it is unit-tested): SQL error 1205 only, detected by the `SqlException` type name plus its `Number`, anywhere in the exception chain; unique violations only for the named index. The bulk path rolls back before returning the conflict and ignores a failed rollback of a transaction the server already rolled back. 10 unit tests cover it. A deterministic forced-1205 integration test was not built (it needs a fault-injection seam); a new integration test instead proves a bulk waits for an uncommitted competing assignment and then skips it.
+
+### Final verification (final working tree)
+Unit 271/271. Integration 578: 577 passed, 1 failed = the documented `DeliveryReceiptConcurrencyTests` flake (same message; 6/6 when re-run alone; no Delivery code changed). Details in `handover.md`.

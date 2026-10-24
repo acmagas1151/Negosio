@@ -1,0 +1,43 @@
+{
+  "landing": {
+    "brandBadge": "rgb(37, 99, 235)",
+    "activeNav": "rgb(239, 246, 255)",
+    "activeNavText": "rgb(29, 78, 216)",
+    "primaryAction": "rgb(37, 99, 235)",
+    "avatar": "rgb(37, 99, 235)",
+    "token600": "#2563eb"
+  },
+  "counter": {
+    "brandBadge": "rgb(37, 99, 235)",
+    "activeNav": "rgb(239, 246, 255)",
+    "activeNavText": "rgb(29, 78, 216)",
+    "primaryAction": "rgb(15, 118, 110)",
+    "avatar": "rgb(37, 99, 235)",
+    "token600": "#2563eb"
+  },
+  "dialog": {
+    "primary": "#0f766e",
+    "addButton": "rgb(15, 118, 110)"
+  },
+  "hasSwitcher": false,
+  "retailDashboard": {
+    "brandBadge": "rgb(37, 99, 235)",
+    "activeNav": "rgb(239, 246, 255)",
+    "activeNavText": "rgb(29, 78, 216)",
+    "primaryAction": "rgb(37, 99, 235)",
+    "avatar": "rgb(37, 99, 235)",
+    "token600": "#2563eb"
+  },
+  "retailSales": {
+    "brandBadge": "rgb(37, 99, 235)",
+    "activeNav": "rgb(239, 246, 255)",
+    "activeNavText": "rgb(29, 78, 216)",
+    "primaryAction": null,
+    "avatar": "rgb(37, 99, 235)",
+    "token600": "#2563eb"
+  },
+  "retailDialog": {
+    "primary": "#2563eb",
+    "inResto": false
+  }
+}
