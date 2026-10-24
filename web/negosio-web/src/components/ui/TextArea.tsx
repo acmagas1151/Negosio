@@ -11,7 +11,7 @@ interface TextAreaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
 const textareaClass =
   'w-full rounded-lg border border-border-strong bg-white px-3 py-2 text-sm text-text-primary min-h-[80px] ' +
   'placeholder:text-text-muted transition-colors ' +
-  'focus:border-primary-500 focus:outline-none focus:ring-[3px] focus:ring-primary-500/15 ' +
+  'focus:border-primary-600 ' + // the offset focus outline from index.css shows on top of this border change
   'disabled:cursor-not-allowed disabled:bg-surface-subtle aria-[invalid=true]:border-danger ' +
   'aria-[invalid=true]:focus:ring-danger/15'
 

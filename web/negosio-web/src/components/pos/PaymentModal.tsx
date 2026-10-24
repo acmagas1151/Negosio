@@ -144,10 +144,10 @@ export function PaymentModal({
       size="lg"
       footer={
         <>
-          <Button variant="secondary" size="sm" onClick={onClose} disabled={submitting}>
+          <Button variant="secondary" size="touch" onClick={onClose} disabled={submitting}>
             Cancel
           </Button>
-          <Button size="sm" onClick={confirm} loading={submitting} disabled={!canConfirm}>
+          <Button size="touch" onClick={confirm} loading={submitting} disabled={!canConfirm}>
             Confirm payment
           </Button>
         </>
@@ -164,7 +164,7 @@ export function PaymentModal({
         {/* How the customer receives the whole sale — chosen once, applying to every item — comes
             before payment method, so the cashier settles it first rather than discovering it after
             already picking how they're being paid. */}
-        <div className="mb-4 rounded-lg border border-border-strong px-4 py-3.5">
+        <div className="mb-4 rounded-lg border border-border-subtle px-4 py-3.5">
           <p className="text-sm font-semibold text-text-secondary">How will the customer receive the order?</p>
           <div className="mt-3 grid grid-cols-3 gap-2">
             {(['TakeNow', 'Delivery', 'Pickup'] as const).map((m) => (

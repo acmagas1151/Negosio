@@ -1,5 +1,7 @@
-import { Bell, LogOut, Menu, Search } from 'lucide-react'
+import { useId, useRef, useState } from 'react'
+import { Bell, LogOut, Menu, Search, X } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
+import { ModuleBadge } from './ModuleSwitcher'
 
 interface DashboardHeaderProps {
   title: string
@@ -14,9 +16,18 @@ function initials(first?: string, last?: string) {
 
 export function DashboardHeader({ title, onOpenNav, navId }: DashboardHeaderProps) {
   const { user, logout } = useAuth()
+  // Below the md breakpoint the inline search box is hidden, so search is reached through an icon button that opens a full-width row.
+  const [searchOpen, setSearchOpen] = useState(false)
+  const searchId = useId()
+  const toggleRef = useRef<HTMLButtonElement>(null)
+  const closeSearch = () => {
+    setSearchOpen(false)
+    toggleRef.current?.focus()
+  }
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-surface px-4 sm:px-6">
+    <div className="sticky top-0 z-30">
+    <header className="flex h-16 items-center gap-3 border-b border-border bg-surface px-4 sm:px-6">
       <button
         type="button"
         onClick={onOpenNav}
@@ -29,6 +40,7 @@ export function DashboardHeader({ title, onOpenNav, navId }: DashboardHeaderProp
       </button>
 
       <h1 className="text-base font-bold text-text-primary sm:text-lg">{title}</h1>
+      <ModuleBadge className="hidden sm:inline-flex" />
 
       <div className="relative ml-auto hidden md:block">
         <Search
@@ -39,14 +51,27 @@ export function DashboardHeader({ title, onOpenNav, navId }: DashboardHeaderProp
           type="search"
           placeholder="Search…"
           aria-label="Search"
-          className="h-9 w-56 rounded-lg border border-border bg-surface-subtle pl-9 pr-3 text-sm text-text-primary placeholder:text-text-muted focus:border-primary-500 focus:bg-white focus:outline-none focus:ring-[3px] focus:ring-primary-500/15"
+          className="h-9 w-56 rounded-lg border border-border-strong bg-surface-subtle pl-9 pr-3 text-sm text-text-primary placeholder:text-text-muted focus:border-primary-600 focus:bg-white"
         />
       </div>
 
       <button
+        ref={toggleRef}
+        type="button"
+        aria-label="Search"
+        aria-expanded={searchOpen}
+        aria-controls={searchId}
+        data-testid="search-toggle"
+        onClick={() => setSearchOpen((v) => !v)}
+        className="ml-auto grid size-11 shrink-0 place-items-center rounded-lg text-text-secondary hover:bg-surface-subtle md:hidden"
+      >
+        <Search className="size-5" aria-hidden="true" />
+      </button>
+
+      <button
         type="button"
         aria-label="Notifications"
-        className="ml-auto rounded-lg p-2 text-text-secondary hover:bg-surface-subtle md:ml-0"
+        className="grid size-11 shrink-0 place-items-center rounded-lg text-text-secondary hover:bg-surface-subtle md:ml-0"
       >
         <Bell className="size-5" aria-hidden="true" />
       </button>
@@ -82,5 +107,27 @@ export function DashboardHeader({ title, onOpenNav, navId }: DashboardHeaderProp
         </div>
       </details>
     </header>
+
+      {searchOpen && (
+        <div id={searchId} className="border-b border-border bg-surface px-4 py-2 md:hidden" data-testid="search-row">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted" aria-hidden="true" />
+            <input
+              type="search"
+              placeholder="Search…"
+              aria-label="Search"
+              autoFocus
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') closeSearch()
+              }}
+              className="h-11 w-full rounded-lg border border-border-strong bg-surface-subtle pl-9 pr-11 text-base text-text-primary placeholder:text-text-muted focus:border-primary-600 focus:bg-white"
+            />
+            <button type="button" aria-label="Close search" onClick={closeSearch} className="absolute right-0.5 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-lg text-text-muted hover:bg-surface-subtle">
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   )
 }

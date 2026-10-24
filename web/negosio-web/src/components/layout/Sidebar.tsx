@@ -1,9 +1,12 @@
 import { NavLink } from 'react-router-dom'
 import { cn } from '../../lib/cn'
+import { useRestoNavVisible } from '../../hooks/useRestoNavVisible'
 import { NAV_GROUPS } from '../../lib/nav'
 import { useCapabilities } from '../../lib/useCan'
 import { Badge } from '../ui'
 import { Brand } from './Brand'
+import { ModuleSwitcher } from './ModuleSwitcher'
+import { useActiveModule } from '../../theme/moduleContext'
 
 interface SidebarProps {
   /** Called when a nav link is followed (used to close the mobile drawer). */
@@ -12,20 +15,27 @@ interface SidebarProps {
 
 export function Sidebar({ onNavigate }: SidebarProps) {
   const can = useCapabilities()
+  const restoVisible = useRestoNavVisible()
+  const { effective } = useActiveModule()
 
   // Drop items the current role can't use, then drop any group that empties out.
   const groups = NAV_GROUPS.map((group) => ({
     ...group,
     items: group.items.filter(
       (item) =>
-        !item.capability || (Array.isArray(item.capability) ? item.capability.some(can) : can(item.capability)),
+        (!item.restoGated || restoVisible) &&
+        (!item.capability || (Array.isArray(item.capability) ? item.capability.some(can) : can(item.capability))),
     ),
-  })).filter((group) => group.items.length > 0)
+  }))
+    .filter((group) => group.items.length > 0)
+    // In the Restaurant module the Restaurant group leads; the order of everything else is unchanged.
+    .sort((a, b) => Number(effective === 'restaurant' && b.label === 'Restaurant') - Number(effective === 'restaurant' && a.label === 'Restaurant'))
 
   return (
     <div className="flex h-full flex-col gap-6 border-r border-border bg-surface px-4 py-5">
-      <div className="px-2">
+      <div className="space-y-3 px-2">
         <Brand size="sm" />
+        <ModuleSwitcher onChosen={onNavigate} />
       </div>
 
       <nav className="flex-1 space-y-5" aria-label="Main">

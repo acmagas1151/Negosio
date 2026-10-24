@@ -4,6 +4,7 @@ import { X } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { DashboardHeader } from './DashboardHeader'
 import { Sidebar } from './Sidebar'
+import { ModuleScope } from '../../theme/ModuleScope'
 
 interface DashboardLayoutProps {
   title: string
@@ -28,6 +29,7 @@ export function DashboardLayout({ title, children }: DashboardLayoutProps) {
   }, [navOpen])
 
   return (
+    <ModuleScope>
     <div className="min-h-screen bg-background lg:grid lg:grid-cols-[260px_1fr]">
       {/* Desktop sidebar */}
       <aside className="hidden lg:block" id={navId}>
@@ -73,5 +75,6 @@ export function DashboardLayout({ title, children }: DashboardLayoutProps) {
         </main>
       </div>
     </div>
+    </ModuleScope>
   )
 }

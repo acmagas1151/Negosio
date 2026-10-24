@@ -29,3 +29,6 @@ web/negosio-web/.vite/
 # OS
 .DS_Store
 Thumbs.db
+
+# Headless-Chrome profile folders written by the visual harness
+**/.profile/

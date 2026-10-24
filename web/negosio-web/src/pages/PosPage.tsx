@@ -12,6 +12,7 @@ import { BranchPicker } from '../components/pos/BranchPicker'
 import { CashMovementModal } from '../components/pos/CashMovementModal'
 import { CloseSessionModal } from '../components/pos/CloseSessionModal'
 import { OpenCashDrawerModal } from '../components/pos/OpenCashDrawerModal'
+import { ModuleBadge } from '../components/layout/ModuleSwitcher'
 import { PosSessionGate } from '../components/pos/PosSessionGate'
 import { PosShell } from '../components/pos/PosShell'
 import { PosTerminal } from '../components/pos/PosTerminal'
@@ -20,7 +21,10 @@ import { ErrorState, LoadingState } from '../components/ui'
 
 function PosCentered({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">{children}</div>
+    <div className="relative flex min-h-screen items-center justify-center bg-background p-4">
+      <ModuleBadge className="absolute left-4 top-4" />
+      {children}
+    </div>
   )
 }
 

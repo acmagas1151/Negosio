@@ -5,10 +5,11 @@ import { cn } from '../../lib/cn'
 type CalloutTone = 'error' | 'info' | 'success' | 'warning'
 
 const TONES: Record<CalloutTone, { wrap: string; icon: typeof Info }> = {
-  error: { wrap: 'bg-danger-light text-danger-strong border-danger/20', icon: XCircle },
-  warning: { wrap: 'bg-warning-light text-warning-strong border-warning/20', icon: AlertTriangle },
-  success: { wrap: 'bg-success-light text-success-strong border-success/20', icon: CheckCircle2 },
-  info: { wrap: 'bg-primary-50 text-primary-700 border-primary-100', icon: Info },
+  error: { wrap: 'bg-danger-light text-danger-strong border-danger/30', icon: XCircle },
+  warning: { wrap: 'bg-warning-light text-warning-strong border-warning/30', icon: AlertTriangle },
+  success: { wrap: 'bg-success-light text-success-strong border-success/30', icon: CheckCircle2 },
+  // Status colours are independent of the module: information is always the information blue, never the brand colour.
+  info: { wrap: 'bg-info-light text-info-strong border-info/30', icon: Info },
 }
 
 export function Callout({

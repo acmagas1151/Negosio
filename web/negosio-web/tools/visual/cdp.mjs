@@ -60,6 +60,22 @@ export async function launch(outDir, { width = 1280, height = 800 } = {}) {
       const ok = await ev(`(() => { const el = [...document.querySelectorAll('button,a,[role=switch]')].find((n) => (n.getAttribute('aria-label') ?? n.textContent).trim() === ${JSON.stringify(text)}); if (!el) return false; el.click(); return true })()`)
       await sleep(400); return ok
     },
+    /** Click a button/link/switch INSIDE a scope (e.g. the open dialog), matched by aria-label or exact text. */
+    async clickWithin(scope, text) {
+      const ok = await ev(`(() => { const root = document.querySelector(${JSON.stringify(scope)}); if (!root) return false; const el = [...root.querySelectorAll('button,a,[role=switch]')].find((n) => (n.getAttribute('aria-label') ?? n.textContent).trim() === ${JSON.stringify(text)} && !n.disabled); if (!el) return false; el.click(); return true })()`)
+      await sleep(300); return ok
+    },
+    /** Set a <select> value the way a user would (fires a bubbling change event so React sees it). */
+    async selectValue(selector, value) {
+      const ok = await ev(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el || ![...el.options].some((o) => o.value === ${JSON.stringify(value)})) return false; const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set; set.call(el, ${JSON.stringify(value)}); el.dispatchEvent(new Event('change', { bubbles: true })); return true })()`)
+      await sleep(300); return ok
+    },
+    /** Poll a page expression until it is truthy (or time out and return false). */
+    async waitFor(expression, timeoutMs = 5000) {
+      const end = Date.now() + timeoutMs
+      while (Date.now() < end) { if (await ev(`!!(${expression})`)) return true; await sleep(100) }
+      return false
+    },
     async typeInto(selector, text) {
       const ok = await ev(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return false; const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(el, ${JSON.stringify(text)}); el.dispatchEvent(new Event('input', { bubbles: true })); return true })()`)
       await sleep(200); return ok

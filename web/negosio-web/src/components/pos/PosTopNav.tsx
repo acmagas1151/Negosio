@@ -1,10 +1,12 @@
 import { NavLink } from 'react-router-dom'
-import { BarChart3, Bell, LogOut, Package, Search, Settings, ShoppingCart, ClipboardList } from 'lucide-react'
+import { BarChart3, Bell, ClipboardList, LogOut, Package, Search, Settings, ShoppingCart, UtensilsCrossed } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { useCapabilities } from '../../lib/useCan'
 import { Badge } from '../ui'
 import { Brand } from '../layout/Brand'
+import { ModuleBadge } from '../layout/ModuleSwitcher'
+import { useActiveModule } from '../../theme/moduleContext'
 import { cn } from '../../lib/cn'
 
 interface NavEntry {
@@ -32,11 +34,15 @@ export function PosTopNav() {
   const { user, logout } = useAuth()
   const can = useCapabilities()
 
-  const entries = NAV_ENTRIES.filter((e) => !e.capability || can(e.capability))
+  const { available } = useActiveModule()
+  // A restaurant opens its register session here, so the Counter must be one click away from the terminal.
+  const counter: NavEntry[] = available.includes('restaurant') ? [{ label: 'Counter', icon: UtensilsCrossed, to: '/restaurant/counter' }] : []
+  const entries = [...counter, ...NAV_ENTRIES.filter((e) => !e.capability || can(e.capability))]
 
   return (
     <header className="flex h-14 shrink-0 items-center gap-4 border-b border-border bg-surface px-4">
       <Brand size="sm" />
+      <ModuleBadge className="hidden sm:inline-flex" />
 
       <nav className="flex items-center gap-1" aria-label="Main">
         {entries.map((entry) => {
@@ -62,7 +68,7 @@ export function PosTopNav() {
                 cn(
                   'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors',
                   isActive
-                    ? 'bg-primary-50 text-primary-700'
+                    ? 'bg-primary-50 text-primary-700 shadow-[inset_0_-3px_0_var(--color-primary-600)]'
                     : 'text-text-secondary hover:bg-surface-subtle hover:text-text-primary',
                 )
               }
@@ -77,7 +83,7 @@ export function PosTopNav() {
       <div className="ml-auto flex items-center gap-2">
         {/* Visual only — no global search index exists yet (same non-wired pattern already used
             by DashboardHeader's search box). */}
-        <div className="relative hidden lg:block">
+        <div className="relative hidden xl:block">
           <Search
             className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted"
             aria-hidden="true"

@@ -2,9 +2,19 @@
 
 /* ------------------------------------------------------------------ *
  * Negosio design tokens
- * Light, clean, professional cloud-SaaS. Blue is used intentionally:
- * primary actions, active nav, selected states, links, small accents.
- * Large areas stay white / very light slate.
+ *
+ * Neutral foundation + ONE selective module colour. Three independent axes:
+ *   - MODULE  (Retail blue / Resto teal / Clinic blue): the primary-* scale, set by `.theme-resto` / `.theme-clinic` on the shell
+ *             (Retail is the default scale). Carried in the DOM by `data-module`.
+ *   - MODE    (light / dark): the neutral + status tokens, set by `data-mode` on <html>. Dark values below are PREPARED
+ *             ARCHITECTURE ONLY: there is no switcher and the dark theme has not been visually verified. Do not expose it.
+ *   - STATUS  (success / warning / error / info): fixed meanings, independent of module colour.
+ * Module and mode never read each other; switching one must not change the other.
+ *
+ * Contrast (verified by src/lib/contrast.test.ts, which reads this file): normal text >= 4.5:1, control boundaries >= 3:1.
+ *   Do NOT put white text on --color-accent (#25B5AC, 2.54:1) or on Clinic's decorative #217DBB (4.45:1).
+ *   --color-border-subtle (#CBD5E1, 1.48:1) groups things; it must never be the only boundary of a control:
+ *   controls use --color-border-control (#64748B).
  * ------------------------------------------------------------------ */
 @theme {
   /* Brand */
@@ -13,46 +23,61 @@
   --color-primary-200: #bfdbfe;
   --color-primary-300: #93c5fd;
   --color-primary-400: #60a5fa;
+  /* Decorative accent (fills, stripes, dots) - never text or a control on its own: 2.5:1 on white. Retail: light blue. */
+  --color-accent: #60a5fa;
   --color-primary-500: #3b82f6;
   --color-primary-600: #2563eb;
   --color-primary-700: #1d4ed8;
+  --color-primary-800: #1e40af; /* pressed */
+  --color-on-primary: #ffffff; /* text/icon on a primary action background */
+  --color-focus-ring: #2563eb;
 
   /* Surfaces / backgrounds */
   --color-background: #f8fafc;
   --color-surface: #ffffff;
-  --color-surface-subtle: #f8fafc;
+  --color-surface-subtle: #f1f5f9;
 
-  /* Typography */
+  /* Typography. Muted was #94A3B8 (2.56:1 on white). The brief's #64748B is 4.76:1 on white but only 4.34:1 on surface-subtle
+   * (#F1F5F9), which fails AA, so muted is #617086 (5.04 on white, 4.60 on subtle) - a deliberate, minimal deviation. */
   --color-text-primary: #0f172a;
   --color-text-secondary: #475569;
-  --color-text-muted: #94a3b8;
+  --color-text-muted: #617086;
 
-  /* Borders */
+  /* Borders: hairline dividers, subtle grouping, and the boundary of a CONTROL (>= 3:1) */
   --color-border: #e2e8f0;
   --color-border-light: #f1f5f9;
-  --color-border-strong: #cbd5e1;
+  --color-border-subtle: #cbd5e1;
+  /* strong = control boundary: inputs, selects, segmented controls and checkboxes all use border-border-strong. */
+  --color-border-strong: #64748b;
+  --color-border-control: #64748b;
 
-  /* Semantic */
-  --color-success: #10b981;
-  --color-success-light: #ecfdf5;
-  --color-success-strong: #047857;
+  /* Status: foreground = the colour on white (and the icon); "strong" = the darker text colour used on a tinted background;
+   * "light" = the tint. Same meaning in every module. */
+  --color-success: #15803d;
+  --color-success-light: #f0fdf4;
+  --color-success-strong: #166534;
 
-  --color-warning: #f59e0b;
+  --color-warning: #b45309;
   --color-warning-light: #fffbeb;
-  --color-warning-strong: #b45309;
+  --color-warning-strong: #92400e;
 
-  --color-danger: #ef4444;
+  --color-danger: #b91c1c;
   --color-danger-light: #fef2f2;
-  --color-danger-strong: #b91c1c;
+  --color-danger-strong: #991b1b;
 
-  --color-info: #3b82f6;
+  --color-info: #1d4ed8;
   --color-info-light: #eff6ff;
+  --color-info-strong: #1e40af;
 
   --color-purple: #8b5cf6;
   --color-purple-light: #f5f3ff;
 
   --color-orange: #f97316;
   --color-orange-light: #fff7ed;
+
+  /* Prepared for the kitchen display (no KDS screen exists yet): ticket text 28px, meta 20px. Real hardware must validate distance reading. */
+  --text-kds: 1.75rem;
+  --text-kds-meta: 1.25rem;
 
   /* Typography scale */
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system,
@@ -111,9 +136,14 @@
 
   /* Visible, consistent keyboard focus everywhere. */
   :focus-visible {
-    outline: 2px solid var(--color-primary-500);
+    outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
     border-radius: 4px;
+  }
+
+  /* A focused control must never end up under the sticky header. */
+  html {
+    scroll-padding-top: 5rem;
   }
 
   input,
@@ -140,14 +170,94 @@
   --color-primary-500: #0f766e;
   --color-primary-600: #0f766e;
   --color-primary-700: #115e59;
+  --color-primary-800: #134e4a;
+  /* Decorative turquoise accent. Mint selection is primary-50 (#E6F7F5); primary actions are #0F766E. */
+  --color-accent: #25b5ac;
+}
+
+/* Clinic (PREPARED ONLY - there are no Clinic screens, routes or APIs yet). Medical blue: actions #1769AA (5.77:1 on white).
+ * #217DBB (4.45:1) is decorative only. */
+.theme-clinic {
+  --color-primary-50: #e7f3fc;
+  --color-primary-100: #cfe6f7;
+  --color-primary-200: #a5d0ee;
+  --color-primary-300: #74b5e0;
+  --color-primary-400: #217dbb;
+  --color-primary-500: #1769aa;
+  --color-primary-600: #1769aa;
+  --color-primary-700: #11527f;
+  --color-primary-800: #0d4166;
+  --color-accent: #217dbb;
+}
+
+/* ---- DARK MODE: PREPARED ARCHITECTURE ONLY (no switcher, not visually verified) ----
+ * Neutral + status tokens follow `data-mode="dark"` on <html>; the module scale is re-mapped so that "primary-600" stays the
+ * action background and "primary-50" the selection background. On a dark primary action the text is dark (--color-on-primary). */
+:root[data-mode='dark'] {
+  color-scheme: dark;
+  --color-background: #0f172a;
+  --color-surface: #1e293b;
+  --color-surface-subtle: #172033;
+  --color-text-primary: #f1f5f9;
+  --color-text-secondary: #cbd5e1;
+  --color-text-muted: #94a3b8;
+  --color-border: #334155;
+  --color-border-light: #273449;
+  --color-border-subtle: #334155;
+  --color-border-strong: #64748b;
+  --color-border-control: #64748b;
+  --color-focus-ring: #7dd3fc;
+  --color-on-primary: #0f172a;
+  --color-success: #86efac;
+  --color-success-light: #14301f;
+  --color-success-strong: #bbf7d0;
+  --color-warning: #fcd34d;
+  --color-warning-light: #33290e;
+  --color-warning-strong: #fde68a;
+  --color-danger: #fca5a5;
+  --color-danger-light: #381a1a;
+  --color-danger-strong: #fecaca;
+  --color-info: #93c5fd;
+  --color-info-light: #172a4a;
+  --color-info-strong: #bfdbfe;
+  /* Retail */
+  --color-primary-50: #1e293b;
+  --color-primary-100: #26364f;
+  --color-primary-400: #60a5fa;
+  --color-primary-500: #60a5fa;
+  --color-primary-600: #60a5fa;
+  --color-primary-700: #93c5fd;
+  --color-primary-800: #bfdbfe;
+  --color-accent: #60a5fa;
+}
+:root[data-mode='dark'] .theme-resto {
+  --color-primary-50: #1e293b;
+  --color-primary-100: #1f3a44;
+  --color-primary-400: #5eead4;
+  --color-primary-500: #5eead4;
+  --color-primary-600: #5eead4;
+  --color-primary-700: #99f6e4;
+  --color-primary-800: #ccfbf1;
+  --color-accent: #5eead4;
+}
+:root[data-mode='dark'] .theme-clinic {
+  --color-primary-50: #1e293b;
+  --color-primary-100: #1c3550;
+  --color-primary-400: #7dd3fc;
+  --color-primary-500: #7dd3fc;
+  --color-primary-600: #7dd3fc;
+  --color-primary-700: #bae6fd;
+  --color-primary-800: #e0f2fe;
+  --color-accent: #7dd3fc;
 }
 
 @layer utilities {
+  /* Flat tints (no gradients): the neutral canvas and the module's selection colour. */
   .bg-auth-tint {
-    background-image: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+    background-color: var(--color-surface-subtle);
   }
   .bg-welcome-tint {
-    background-image: linear-gradient(135deg, #eff6ff 0%, #f8fafc 60%);
+    background-color: var(--color-primary-50);
   }
 
   .drawer-in {

@@ -8,9 +8,11 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label?: string
   error?: string
   hint?: string
+  /** For toolbar filters: no reserved error line under the control. */
+  compact?: boolean
 }
 
-export function Select({ label, error, hint, id, className, children, ...selectProps }: SelectProps) {
+export function Select({ label, error, hint, compact, id, className, children, ...selectProps }: SelectProps) {
   const fieldId = id ?? selectProps.name
 
   const control = (
@@ -33,7 +35,7 @@ export function Select({ label, error, hint, id, className, children, ...selectP
   if (!label) return control
 
   return (
-    <FormField htmlFor={fieldId} label={label} error={error} hint={hint}>
+    <FormField htmlFor={fieldId} label={label} error={error} hint={hint} compact={compact}>
       {control}
     </FormField>
   )

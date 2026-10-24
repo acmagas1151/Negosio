@@ -64,31 +64,31 @@ export function CartItem({ line, tax, taxPending, onSetQty, onRemove, onSetDisco
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-text-primary">{line.name}</p>
+            <p className="truncate text-base font-semibold text-text-primary">{line.name}</p>
             {line.variantName && (
-              <p className="truncate text-[12px] text-text-muted">{line.variantName}</p>
+              <p className="truncate text-sm text-text-muted">{line.variantName}</p>
             )}
-            <p className="text-[12px] text-text-muted">{formatMoney(line.unitPrice)} each</p>
+            <p className="text-sm tabular-nums text-text-muted">{formatMoney(line.unitPrice)} each</p>
           </div>
           <button
             type="button"
             onClick={() => onRemove(line.variantId)}
             aria-label={`Remove ${line.name}`}
-            className="shrink-0 rounded p-1 text-text-muted hover:bg-surface-subtle hover:text-danger"
+            className="-mr-2 -mt-1 grid size-11 shrink-0 place-items-center rounded-lg text-text-muted hover:bg-surface-subtle hover:text-danger"
           >
-            <X className="size-4" aria-hidden="true" />
+            <X className="size-5" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="mt-2 flex items-center justify-between gap-2">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <div className="inline-flex items-center rounded-lg border border-border-strong">
             <button
               type="button"
               aria-label="Decrease quantity"
               onClick={() => stepQty(line.quantity - 1)}
-              className="grid size-7 place-items-center text-text-secondary hover:bg-surface-subtle"
+              className="grid size-11 place-items-center text-text-secondary hover:bg-surface-subtle active:bg-border"
             >
-              <Minus className="size-3.5" aria-hidden="true" />
+              <Minus className="size-4" aria-hidden="true" />
             </button>
             <input
               type="number"
@@ -104,15 +104,15 @@ export function CartItem({ line, tax, taxPending, onSetQty, onRemove, onSetDisco
                 }
               }}
               aria-label={`Quantity for ${line.name}`}
-              className="h-7 w-12 border-x border-border-strong text-center text-sm text-text-primary focus:outline-none"
+              className="h-11 w-14 border-x border-border-strong text-center text-base tabular-nums text-text-primary focus:outline-none focus-visible:bg-primary-50"
             />
             <button
               type="button"
               aria-label="Increase quantity"
               onClick={() => stepQty(line.quantity + 1)}
-              className="grid size-7 place-items-center text-text-secondary hover:bg-surface-subtle"
+              className="grid size-11 place-items-center text-text-secondary hover:bg-surface-subtle active:bg-border"
             >
-              <Plus className="size-3.5" aria-hidden="true" />
+              <Plus className="size-4" aria-hidden="true" />
             </button>
           </div>
 
@@ -121,7 +121,7 @@ export function CartItem({ line, tax, taxPending, onSetQty, onRemove, onSetDisco
               type="button"
               onClick={() => setDiscountOpen((v) => !v)}
               className={cn(
-                'rounded-lg px-2 py-1 text-[12px] font-semibold',
+                'min-h-11 rounded-lg px-3 text-sm font-semibold',
                 line.discount.type !== 'None'
                   ? 'bg-primary-50 text-primary-700'
                   : 'text-text-muted hover:bg-surface-subtle',
@@ -138,7 +138,7 @@ export function CartItem({ line, tax, taxPending, onSetQty, onRemove, onSetDisco
             )}
           </div>
 
-          <span className="min-w-[4.5rem] text-right text-sm font-bold text-text-primary">
+          <span className="min-w-[4.5rem] text-right text-base font-bold tabular-nums text-text-primary">
             {taxPending ? '…' : formatMoney(lineValue)}
           </span>
         </div>

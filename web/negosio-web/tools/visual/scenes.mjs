@@ -21,6 +21,8 @@ let page
 try {
   page = await launch(outDir)
   await page.seedToken()
+  // The Retail regression set runs with Retail explicitly selected (the module is a choice, not derived from the business type).
+  await page.ev(`localStorage.setItem('negosio.module.v1.t1/u1', 'retail')`)
 
   const dialogState = () => page.ev(`(() => {
     const d = document.querySelector('[role=dialog]'); if (!d) return { open: false }
@@ -156,7 +158,7 @@ try {
     await page.goto('/restaurant')
     await page.shot('resto-home-1280x800')
     expect('/restaurant renders inside .theme-resto', await page.ev(`!!document.querySelector('.theme-resto')`))
-    expect('/restaurant keeps the Retail sidebar chrome blue', await page.ev(`(() => { const a = document.querySelector('aside'); return !!a && !a.closest('.theme-resto') })()`))
+    expect('/restaurant puts the whole shell (sidebar included) in the Restaurant theme, even with Retail selected', await page.ev(`(() => { const a = document.querySelector('aside'); return !!a && !!a.closest('.theme-resto') })()`))
     await modalContract('resto modal', 'Open modal preview', { primary: TEAL, resto: true }, 'resto-modal-preview')
     expect('resto modal portal is a direct child of body carrying the theme (not clipped by the page)', await (async () => {
       await page.clickText('Open modal preview')

@@ -2,8 +2,9 @@ import type { ReactNode } from 'react'
 import { Navigate, Route, Routes, useParams, useSearchParams } from 'react-router-dom'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { RequireCapability } from './auth/RequireCapability'
+import { ModuleScope } from './theme/ModuleScope'
 import CategoriesPage from './pages/CategoriesPage'
-import DashboardPage from './pages/DashboardPage'
+import DashboardEntry from './pages/DashboardEntry'
 import DeliveryReceiptPage from './pages/DeliveryReceiptPage'
 import FulfillmentReportsPage from './pages/FulfillmentReportsPage'
 import InventoryPage from './pages/InventoryPage'
@@ -26,7 +27,15 @@ import SalesPage from './pages/SalesPage'
 import BranchesPage from './pages/BranchesPage'
 import SettingsPage from './pages/SettingsPage'
 import ReceiptSettingsPage from './pages/settings/ReceiptSettingsPage'
+import CounterPage from './pages/resto/CounterPage'
 import RestoHomePage from './pages/resto/RestoHomePage'
+import RestoRecoveryPage from './pages/resto/RestoRecoveryPage'
+import SetupAssignmentsPage from './pages/resto/SetupAssignmentsPage'
+import SetupMenuPage from './pages/resto/SetupMenuPage'
+import SetupOverviewPage from './pages/resto/SetupOverviewPage'
+import SetupServiceTypesPage from './pages/resto/SetupServiceTypesPage'
+import SetupStationsPage from './pages/resto/SetupStationsPage'
+import SetupTablesPage from './pages/resto/SetupTablesPage'
 import StaffPage from './pages/StaffPage'
 
 /** Forwards the friendlier /pickups/:id alias to the canonical /delivery-receipts/:id route,
@@ -48,7 +57,7 @@ function FulfillmentReportsRedirect() {
 }
 
 const protectedRoutes: Array<{ path: string; element: ReactNode }> = [
-  { path: '/dashboard', element: <DashboardPage /> },
+  { path: '/dashboard', element: <DashboardEntry /> },
   { path: '/products', element: <ProductsPage /> },
   { path: '/products/new', element: <ProductCreatePage /> },
   { path: '/products/:id', element: <ProductDetailPage /> },
@@ -112,7 +121,7 @@ const protectedRoutes: Array<{ path: string; element: ReactNode }> = [
     ),
   },
   {
-    // Placeholder inside the Resto theme scope — no navigation entry until the setup screens exist (M7 Stage 3).
+    // Placeholder home inside the Resto theme scope; the operating screens arrive in later M7 stages.
     path: '/restaurant',
     element: (
       <RequireCapability capability="resto:operate" title="Restaurant">
@@ -120,6 +129,39 @@ const protectedRoutes: Array<{ path: string; element: ReactNode }> = [
       </RequireCapability>
     ),
   },
+  {
+    path: '/restaurant/recovery',
+    element: (
+      <RequireCapability capability="resto:operate" title="Kitchen release">
+        <RestoRecoveryPage />
+      </RequireCapability>
+    ),
+  },
+  {
+    path: '/restaurant/counter',
+    element: (
+      <RequireCapability capability="resto:operate" title="Counter">
+        <CounterPage />
+      </RequireCapability>
+    ),
+  },
+  ...(
+    [
+      ['/restaurant/setup', <SetupOverviewPage key="overview" />],
+      ['/restaurant/setup/service-types', <SetupServiceTypesPage key="service-types" />],
+      ['/restaurant/setup/tables', <SetupTablesPage key="tables" />],
+      ['/restaurant/setup/stations', <SetupStationsPage key="stations" />],
+      ['/restaurant/setup/assignments', <SetupAssignmentsPage key="assignments" />],
+      ['/restaurant/setup/menu', <SetupMenuPage key="menu" />],
+    ] as const
+  ).map(([path, page]) => ({
+    path,
+    element: (
+      <RequireCapability capability="resto:setup" title="Restaurant setup">
+        {page}
+      </RequireCapability>
+    ),
+  })),
   { path: '/settings', element: <Navigate to="/settings/tax" replace /> },
   { path: '/settings/tax', element: <SettingsPage /> },
   {
@@ -158,10 +200,10 @@ export default function App() {
       {protectedRoutes.map(({ path, element }) => (
         <Route key={path} path={path} element={<ProtectedRoute>{element}</ProtectedRoute>} />
       ))}
-      <Route path="/pos" element={<ProtectedRoute><PosPage /></ProtectedRoute>} />
+      <Route path="/pos" element={<ProtectedRoute><ModuleScope><PosPage /></ModuleScope></ProtectedRoute>} />
       <Route
         path="/pos/complete/:saleId"
-        element={<ProtectedRoute><PosCompletePage /></ProtectedRoute>}
+        element={<ProtectedRoute><ModuleScope><PosCompletePage /></ModuleScope></ProtectedRoute>}
       />
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>

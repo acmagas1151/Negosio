@@ -80,11 +80,11 @@ export function VoidSaleModal({ open, onClose, sale, onVoided }: Props) {
       title={`Void sale #${sale.sale.saleNumber}`}
       footer={
         <>
-          <Button variant="secondary" size="sm" onClick={onClose} disabled={mutation.isPending}>
+          <Button variant="secondary" size="md" onClick={onClose} disabled={mutation.isPending}>
             Cancel
           </Button>
           <Button
-            size="sm"
+            size="md"
             variant="destructive"
             onClick={() => mutation.mutate()}
             loading={mutation.isPending}

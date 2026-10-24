@@ -8,11 +8,13 @@ interface FormFieldProps {
   error?: string
   hint?: string
   className?: string
+  /** Toolbar filters: skip the reserved message line so the control lines up with its neighbours. */
+  compact?: boolean
   children: ReactNode
 }
 
 /** Shared label + hint + error shell for text inputs, selects, etc. */
-export function FormField({ htmlFor, label, error, hint, className, children }: FormFieldProps) {
+export function FormField({ htmlFor, label, error, hint, className, compact, children }: FormFieldProps) {
   const describedById = htmlFor
     ? error
       ? `${htmlFor}-error`
@@ -28,6 +30,7 @@ export function FormField({ htmlFor, label, error, hint, className, children }: 
       </label>
       {children}
       {/* Reserve a line so validation errors never shift the layout. */}
+      {!compact && (
       <p
         id={describedById}
         className={cn(
@@ -37,6 +40,7 @@ export function FormField({ htmlFor, label, error, hint, className, children }: 
       >
         {error ?? hint ?? ' '}
       </p>
+      )}
     </div>
   )
 }

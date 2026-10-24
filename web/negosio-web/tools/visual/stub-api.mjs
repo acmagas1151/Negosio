@@ -1,14 +1,9 @@
 import http from 'node:http'
 import { API_PORT } from './config.mjs'
+import { addProducts, addSecondBranch, handleResto, resetState, state as restoState } from './stub-resto.mjs'
 
 // Fixtures for the Retail screens Stage 1 could affect (shared Modal/Badge/index.css) plus the Stage 1 screens.
 // Everything is static and uses fixed timestamps so screenshots are deterministic.
-
-const branch = {
-  id: 'b1', name: 'Main Branch', code: 'MAIN', addressLine1: '1 Rizal St', addressLine2: null, city: 'Odiongan',
-  province: 'Romblon', postalCode: null, contactNumber: null, isActive: true, createdAtUtc: '2026-10-01T00:00:00Z',
-  assignedStaffCount: 2, supportsPayAsYouOrder: true, supportsBillOut: true,
-}
 
 const summary = (origin) => ({
   id: origin === 'Resto' ? 'resto-1' : 'retail-1',
@@ -60,7 +55,7 @@ const overview = {
 let lastPermissionsBody = null
 const unknown = []
 
-http.createServer((req, res) => {
+http.createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*')
   res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type')
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS')
@@ -69,13 +64,30 @@ http.createServer((req, res) => {
   const send = (body, code = 200) => { res.writeHead(code); res.end(JSON.stringify(body)) }
   const url = req.url.split('?')[0]
 
+  if (await handleResto(req, res, url, new URL(req.url, 'http://stub').searchParams)) return
   if (url === '/__ready') return send({ ok: true })
+  // Stage 3 controls: switch the signed-in role, reset the setup fixtures, inject a one-off failure, read the request log.
+  let ctl
+  if ((ctl = url.match(/^\/__role\/(\w+)$/))) { restoState.role = ctl[1]; return send({ role: restoState.role }) }
+  if ((ctl = url.match(/^\/__products\/(\d+)$/))) { addProducts(Number(ctl[1])); return send({ ok: true }) }
+  if ((ctl = url.match(/^\/__business\/(\w+)$/))) { restoState.businessType = ctl[1]; return send({ ok: true }) }
+  if (url === '/__no-session') { restoState.noSession = true; return send({ ok: true }) }
+  if ((ctl = url.match(/^\/__stock\/(\w+)\/(-?\d+)$/))) { restoState.stock[ctl[1]] = Number(ctl[2]); return send({ ok: true }) }
+  if ((ctl = url.match(/^\/__station\/(\w+)\/(on|off)$/))) { const st = restoState.stations.find((x) => x.id === ctl[1]); if (st) st.isActive = ctl[2] === 'on'; return send({ ok: true }) }
+  if ((ctl = url.match(/^\/api\/sales\/(sale-\d+)$/))) { const sl = restoState.sales.find((x) => x.id === ctl[1]); if (!sl) return send({ code: 'SALE_NOT_FOUND', message: 'no', traceId: 'stub' }, 404); return send({ ...sale('Resto'), sale: { ...summary('Resto'), id: sl.id, saleNumber: sl.saleNumber, grandTotal: sl.grandTotal } }) }
+  if (url === '/__release-all') { for (const o of restoState.orders) if (o.status === 'Settled') for (const r of o.rounds) if (r.status === 'Draft') { r.status = 'Released'; r.releasedAtUtc = new Date().toISOString(); r.items.forEach((i) => { i.kitchenStatus = 'Pending' }); o.version++ } return send({ ok: true }) }
+  if (url === '/__sales') return send(restoState.sales)
+  if (url === '/__orders') return send(restoState.orders.map((o) => ({ id: o.id, status: o.status, version: o.version, rounds: o.rounds.length, saleId: o.saleId ?? null, roundStatus: o.rounds[0]?.status ?? null, items: o.rounds.flatMap((r) => r.items).map((i) => ({ id: i.id, name: i.productName, qty: i.quantity, voided: !!i.voidedAtUtc, gross: i.grossAmount })) })))
+  if (url === '/__second-branch') { addSecondBranch(); return send({ ok: true }) }
+  if (url === '/__reset') { resetState(); return send({ ok: true }) }
+  if ((ctl = url.match(/^\/__fail\/(\w+)\/([\w-]+)$/))) { restoState.fail[ctl[1]] = ctl[2]; return send({ ok: true }) }
+  if (url === '/__log') return send(restoState.log)
+  if (url === '/__state') return send({ stations: restoState.stations, assignments: restoState.assignments, branches: restoState.branches })
   if (url === '/__last-permissions') return send(lastPermissionsBody)
   if (url === '/__unknown') return send(unknown)
   if (url === '/api/auth/me') {
-    return send({ id: 'u1', tenantId: 't1', tenantName: "Bruno's Cafe", businessType: 'FoodAndBeverage', firstName: 'Ace', lastName: 'Agas', email: 'o@x.com', role: 'Owner' })
+    return send({ id: 'u1', tenantId: 't1', tenantName: "Bruno's Cafe", businessType: restoState.businessType, firstName: 'Ace', lastName: 'Agas', email: 'o@x.com', role: restoState.role })
   }
-  if (url === '/api/branches') return send([branch])
   if (url === '/api/sales' && req.method === 'GET') {
     const search = new URL(req.url, 'http://stub').searchParams.get('search')
     const all = [summary('Retail'), summary('Resto')]
@@ -90,6 +102,7 @@ http.createServer((req, res) => {
       openSession: { sessionId: 's1', openedByUserId: 'u1', openedByName: 'Ace Agas', mine: true } }])
   }
   if (url === '/api/register-sessions/current') {
+    if (restoState.noSession) return send({ code: 'REGISTER_SESSION_NOT_FOUND', message: 'No open register session.', traceId: 'stub' }, 404)
     return send({ id: 's1', branchId: 'b1', registerId: 'r1', registerName: 'Main Counter', status: 'Open', openedByUserId: 'u1',
       openedByName: 'Ace Agas', openedAtUtc: '2026-10-17T00:00:00Z', closedAtUtc: null, openingCash: 1000, closingCash: null,
       expectedCash: null, cashDifference: null, grossCashSales: null, voidedCashSales: null, refundCashOut: null, cashIn: null, cashOut: null })

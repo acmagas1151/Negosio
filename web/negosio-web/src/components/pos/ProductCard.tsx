@@ -29,20 +29,20 @@ export function ProductCard({ item, onAdd }: Props) {
       <Thumbnail />
 
       <div className="min-w-0 flex-1">
-        <p className="line-clamp-2 text-[13px] font-semibold leading-snug text-text-primary">
+        <p className="line-clamp-2 text-sm font-semibold leading-snug text-text-primary">
           {item.productName}
         </p>
         {item.variantName && (
-          <p className="truncate text-[11px] text-text-muted">{item.variantName}</p>
+          <p className="truncate text-xs text-text-muted">{item.variantName}</p>
         )}
       </div>
 
       <div className="flex items-center justify-between">
-        <span className="text-sm font-bold text-text-primary">{formatMoney(item.sellingPrice)}</span>
+        <span className="text-base font-bold tabular-nums text-text-primary">{formatMoney(item.sellingPrice)}</span>
         {item.trackInventory && (
           <span
             className={cn(
-              'text-[11px] font-medium',
+              'text-xs font-medium tabular-nums',
               item.isAvailable ? 'text-success-strong' : 'text-danger-strong',
             )}
           >
@@ -56,13 +56,13 @@ export function ProductCard({ item, onAdd }: Props) {
         disabled={!item.isAvailable}
         onClick={() => onAdd(item)}
         className={cn(
-          'flex h-8 items-center justify-center gap-1 rounded-lg text-[13px] font-semibold transition-colors',
+          'flex h-11 items-center justify-center gap-1 rounded-lg text-sm font-semibold transition-colors',
           item.isAvailable
-            ? 'bg-primary-50 text-primary-700 hover:bg-primary-100'
+            ? 'bg-primary-50 text-primary-700 hover:bg-primary-100 active:bg-primary-200'
             : 'cursor-not-allowed bg-surface-subtle text-text-muted',
         )}
       >
-        <Plus className="size-3.5" aria-hidden="true" />
+        <Plus className="size-4" aria-hidden="true" />
         Add
       </button>
     </div>

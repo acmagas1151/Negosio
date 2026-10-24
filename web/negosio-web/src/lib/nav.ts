@@ -12,6 +12,8 @@ import {
   ShoppingCart,
   Tag,
   Truck,
+  UtensilsCrossed,
+  Flame,
   Users,
   Warehouse,
 } from 'lucide-react'
@@ -31,6 +33,8 @@ export interface NavItem {
    * lead to a 403.
    */
   capability?: Capability | Capability[]
+  /** Shown only when the Restaurant navigation rule holds (see lib/restoNav.ts). */
+  restoGated?: boolean
 }
 
 export interface NavGroup {
@@ -73,6 +77,27 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    label: 'Restaurant',
+    items: [
+      {
+        label: 'Counter',
+        icon: UtensilsCrossed,
+        to: '/restaurant/counter',
+        enabled: true,
+        capability: 'resto:operate',
+        restoGated: true,
+      },
+      {
+        label: 'Kitchen release',
+        icon: Flame,
+        to: '/restaurant/recovery',
+        enabled: true,
+        capability: 'resto:operate',
+        restoGated: true,
+      },
+    ],
+  },
+  {
     items: [
       { label: 'Reports', icon: BarChart3, to: '/reports', enabled: true, capability: 'reports:view' },
       { label: 'Fulfillment Reports', icon: Truck, to: '/reports/fulfillment', enabled: true, capability: 'reports:view' },
@@ -85,6 +110,14 @@ export const NAV_GROUPS: NavGroup[] = [
         to: '/settings',
         enabled: true,
         capability: 'settings:write',
+      },
+      {
+        // How a tenant turns RestoPOS on, so it is NOT hidden by business type (spec section 5).
+        label: 'Restaurant setup',
+        icon: UtensilsCrossed,
+        to: '/restaurant/setup',
+        enabled: true,
+        capability: 'resto:setup',
       },
       {
         label: 'Receipt settings',

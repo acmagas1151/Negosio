@@ -19,7 +19,7 @@ export function Card({ padding = 'md', flat = false, className, children, ...res
   return (
     <div
       className={cn(
-        'rounded-xl border border-border bg-surface',
+        'rounded-xl border border-border-subtle bg-surface',
         !flat && 'shadow-card',
         PADDING[padding],
         className,

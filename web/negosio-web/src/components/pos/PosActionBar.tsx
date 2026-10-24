@@ -29,17 +29,12 @@ export function PosActionBar({
 }: Props) {
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-surface px-4 py-2.5">
-      <Button size="sm" leadingIcon={icon(Plus)} onClick={onNewTransaction} title="New transaction (F1)">
+      <Button size="md" leadingIcon={icon(Plus)} onClick={onNewTransaction} title="New transaction (F1)">
         New transaction
       </Button>
-      {canVoid && (
-        <Button variant="destructive" size="sm" leadingIcon={icon(Ban)} onClick={onVoid}>
-          Void
-        </Button>
-      )}
       <Button
         variant="secondary"
-        size="sm"
+        size="md"
         leadingIcon={icon(Percent)}
         onClick={onDiscounts}
         disabled={discountsDisabled}
@@ -50,7 +45,7 @@ export function PosActionBar({
       {canReturn && (
         <Button
           variant="secondary"
-          size="sm"
+          size="md"
           leadingIcon={icon(Undo2)}
           onClick={onReturns}
           title="Returns (F4)"
@@ -60,7 +55,7 @@ export function PosActionBar({
       )}
       <Button
         variant="secondary"
-        size="sm"
+        size="md"
         leadingIcon={icon(Printer)}
         onClick={onReprint}
         title="Reprint receipt (F5)"
@@ -69,13 +64,21 @@ export function PosActionBar({
       </Button>
       <Button
         variant="secondary"
-        size="sm"
+        size="md"
         leadingIcon={icon(Tag)}
         onClick={onCheckPrice}
         title="Check price (F2)"
       >
         Check price
       </Button>
+      {canVoid && (
+        // Destructive and separated: it must never sit next to the primary action or the charge button, and it is outlined, not filled.
+        <div className="ml-auto border-l border-border-subtle pl-3">
+          <Button variant="destructive-outline" size="md" leadingIcon={icon(Ban)} onClick={onVoid}>
+            Void
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

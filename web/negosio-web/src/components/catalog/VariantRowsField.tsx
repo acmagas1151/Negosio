@@ -25,7 +25,7 @@ export function VariantRowsField({ rows, onChange }: Props): React.ReactNode {
   return (
     <div className="space-y-3">
       {rows.map((row, i) => (
-        <div key={i} className="rounded-lg border border-border-strong p-3">
+        <div key={i} className="rounded-lg border border-border-subtle p-3">
           <div className="flex items-center justify-between">
             <p className="text-[13px] font-semibold text-text-secondary">Variant {i + 1}</p>
             <Button

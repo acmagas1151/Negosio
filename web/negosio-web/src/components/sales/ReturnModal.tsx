@@ -158,10 +158,10 @@ export function ReturnModal({ open, onClose, sale }: Props) {
       title="Start a return"
       footer={
         <>
-          <Button variant="secondary" size="sm" onClick={onClose} disabled={mutation.isPending}>
+          <Button variant="secondary" size="md" onClick={onClose} disabled={mutation.isPending}>
             Cancel
           </Button>
-          <Button size="sm" onClick={submit} loading={mutation.isPending}>
+          <Button size="md" onClick={submit} loading={mutation.isPending}>
             {needsApproval ? 'Approve & record return' : 'Record return'}
           </Button>
         </>

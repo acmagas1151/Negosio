@@ -92,19 +92,19 @@ export function CartPanel({
         <dl className="space-y-1.5 text-sm">
           <div className="flex justify-between text-text-secondary">
             <dt>Subtotal</dt>
-            <dd>{taxPending ? '…' : formatMoney(totals.subtotal)}</dd>
+            <dd className="tabular-nums">{taxPending ? '…' : formatMoney(totals.subtotal)}</dd>
           </div>
           {totals.discountTotal > 0 && (
             <div className="flex justify-between text-text-secondary">
               <dt>Discount</dt>
-              <dd>−{formatMoney(totals.discountTotal)}</dd>
+              <dd className="tabular-nums">−{formatMoney(totals.discountTotal)}</dd>
             </div>
           )}
           <div className="flex justify-between text-text-secondary">
             <dt>
               Tax <span className="text-text-muted">(estimated)</span>
             </dt>
-            <dd>{taxPending ? '…' : formatMoney(totals.taxTotal)}</dd>
+            <dd className="tabular-nums">{taxPending ? '…' : formatMoney(totals.taxTotal)}</dd>
           </div>
           <div className="flex items-center justify-between border-t border-border pt-2.5">
             <dt className="text-base font-bold text-text-primary">Total</dt>

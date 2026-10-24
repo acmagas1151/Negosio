@@ -346,7 +346,7 @@ export default function SaleDetailPage() {
                   </div>
                 )}
 
-                <div className="grid gap-4 lg:grid-cols-[1fr_260px]">
+                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px]">
                   <div className="space-y-4">
                     <SaleItemsTable items={d.items} />
 

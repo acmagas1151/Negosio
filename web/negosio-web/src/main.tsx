@@ -6,6 +6,7 @@ import '@fontsource-variable/inter'
 import { ApiError } from './api/client'
 import { AuthProvider } from './auth/AuthContext'
 import { ToastProvider } from './components/ui'
+import { ModuleProvider } from './theme/ModuleProvider'
 import App from './App.tsx'
 import './index.css'
 
@@ -27,9 +28,11 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <AuthProvider>
-          <ToastProvider>
-            <App />
-          </ToastProvider>
+          <ModuleProvider>
+            <ToastProvider>
+              <App />
+            </ToastProvider>
+          </ModuleProvider>
         </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>
