@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Negosio.Api.Authorization;
-using Negosio.Application.Resto;
+using Negosio.Resto;
 
 namespace Negosio.Api.Controllers;
 

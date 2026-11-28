@@ -1,5 +1,5 @@
 using FluentAssertions;
-using Negosio.Application.Resto;
+using Negosio.Resto;
 using Xunit;
 
 namespace Negosio.UnitTests.Resto;

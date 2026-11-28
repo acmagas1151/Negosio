@@ -10,7 +10,6 @@ using Negosio.Application.Platform;
 using Negosio.Application.Pos;
 using Negosio.Application.Registers;
 using Negosio.Application.Reports;
-using Negosio.Application.Resto;
 using Negosio.Application.Sales;
 using Negosio.Application.Settings;
 using Negosio.Application.Staff;
@@ -47,26 +46,6 @@ public static class DependencyInjection
         services.AddScoped<IRegisterService, RegisterService>();
         services.AddScoped<IRegisterSessionService, RegisterSessionService>();
         services.AddScoped<ICashMovementAuthorizationResolver, CashMovementAuthorizationResolver>();
-        services.AddScoped<IRestoItemVoidAuthorizationResolver, RestoItemVoidAuthorizationResolver>();
-        services.AddScoped<IRestoOrderCancelAuthorizationResolver, RestoOrderCancelAuthorizationResolver>();
-        services.AddScoped<IRestoUnpaidCloseAuthorizationResolver, RestoUnpaidCloseAuthorizationResolver>();
-        services.AddScoped<IRestoOrderService, RestoOrderService>();
-        services.AddScoped<IRestoSettlementService, RestoSettlementService>();
-        services.AddScoped<IRestoReleaseQueryService, RestoReleaseQueryService>();
-        services.AddScoped<IPayoReleaseWorkerService, PayoReleaseWorkerService>();
-        services.AddScoped<IRestoKdsService, RestoKdsService>();
-        services.AddScoped<IRestoTableService, RestoTableService>();
-        services.AddScoped<IRestoStationService, RestoStationService>();
-        services.AddScoped<IRestoModifierService, RestoModifierService>();
-        services.AddScoped<IRestoProductSetupService, RestoProductSetupService>();
-        services.AddScoped<IRestoMenuService, RestoMenuService>();
-        services.AddScoped<IRestoTableBoardService, RestoTableBoardService>();
-        services.AddScoped<IRestoOrderListService, RestoOrderListService>();
-        services.AddScoped<IRestoStockCheckService, RestoStockCheckService>();
-        // Process-wide: failing orders stay in backoff across worker cycles. Resets on restart by design (M3).
-        services.AddSingleton<FailureBackoff<(Guid TenantId, Guid OrderId)>>();
-        // Process-wide resume point per tenant, so a pass that stops at its page budget continues on the next poll.
-        services.AddSingleton<PayoReleaseCursorStore>();
         services.AddScoped<IRegisterCashMovementService, RegisterCashMovementService>();
         services.AddScoped<ICashDrawerService, CashDrawerService>();
         services.AddScoped<IPosCatalogService, PosCatalogService>();

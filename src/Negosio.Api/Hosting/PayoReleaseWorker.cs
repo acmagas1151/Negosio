@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Negosio.Application.Resto;
+using Negosio.Resto;
 using Negosio.Domain.Enums;
 using Negosio.Infrastructure.Persistence;
 

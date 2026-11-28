@@ -2,7 +2,7 @@ using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Negosio.Application.Pos;
-using Negosio.Application.Resto;
+using Negosio.Resto;
 using Negosio.Application.Sales;
 using Negosio.Domain.Entities;
 using Negosio.Domain.Enums;

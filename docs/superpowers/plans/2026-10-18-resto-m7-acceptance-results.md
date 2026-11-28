@@ -65,6 +65,28 @@ Stack restarted after the session ended (API 5170 with `Database__MigrateOnStart
 Evidence script on the tenant DB: Resto tables 3 (Table 1-3), stations 1 (Kitchen), explicit station assignments 0 (products use the only-station default, as the UI states), modifier groups 1 (Add ons; options Nata +50, Cheese +30 seen in the UI), orders/sales 0. Screens seen by the user: Tables, Stations, Product stations (2 products "using the default"), Menu options. Not yet evidenced: Pay-as-you-order flag, product stock levels (checklist asks for 20 / 1 / 0 plus an untracked product), a second station (Bar) and its warning flow, a required Size group, duplicate-name rejection, Manager read-only view. Result rows below stay **pending** until those are shown; partial: 3.2 step 5 (tables, first station) looks done, step 7 partly.
 UI defects found and fixed during this session (frontend only, stub scenes re-run 231/231 and 125/125): counter Category select misaligned; toolbar selects misaligned by the reserved error line; "Add modifier group" button and badges wrapping; selection-type badge removed from the product modifier-groups dialog at the user's request.
 
+## PAUSED by the owner (2026-10-24)
+Resto acceptance testing is set aside at the owner's request. State at the pause: the Cashier session (`56DE9026...`, POS 1, MAIN, Open) was verified as usable; the Step 1 products (stock 1 / 0 / untracked) were skipped; the Cashier walkthrough (note + quantity 2 + modifier, split payment) was not started; no Manager account was created; L1-L9, role checks and the recovery page were not run. Existing acceptance data was left untouched. Everything marked pending below stays pending. Extraction work remains blocked behind acceptance (decision D1) until it resumes.
+
+## Resumed 2026-10-24: evidence found for the 2026-10-21 hands-on session (read-only) - and a correction
+
+**Correction.** On 2026-10-24 I told the owner the tenant had "no orders or sales" and asked for more products. That was wrong: the same query showed stock 46 and 19, which only makes sense after sales. The database holds real ordering, payment and release activity from 2026-10-21 (about 11:10-11:12 local), done by the owner in the UI. The earlier "no checklist item passed" entry (2026-10-21 10:30 check) was correct *at that time* and is superseded for the rows below.
+
+Evidence sources: tenant DB via `acceptance-evidence.ps1` (read-only), the API request log of that run (`Serilog` "HTTP POST ... responded N"). **The fault-proxy log of that run no longer exists** (the proxy keeps it in memory and the stack was restarted), so the proxy-log leg of the usual three-way agreement is replaced by the API log and is stated as such.
+
+| Fact | Evidence |
+|---|---|
+| Stock set up by the owner: Test Product opening stock 50; Test Product 2 opening stock 1, sold down to 0 by the first order, then a +20 adjustment at 11:11:48 | `StockMovements` types 1 (opening) and 2 (adjustment); API log `POST /api/inventory/adjustments` 200 |
+| 3 Pay-as-you-order orders, 6 items, all by the owner in the owner's own session `B43FE528...` (not the Cashier's) | `RestoOrders` (ServiceType 1), `RestoOrderItems` |
+| 2 modifier selections (Cheese +30 -> item 530, Nata +50 -> item 550), persisted on the order items and copied to 2 `SaleItemModifiers` snapshots | `RestoOrderItemModifiers` 2, `SaleItemModifiers` 2; item gross amounts |
+| Each order settled once: 3 sales (0000001 630.00, 0000002 1150.00, 0000003 500.00), cash, amount paid 630/1150/500, change 370/850/0; no duplicate settlement keys | `Sales`, `Payments`, duplicate-key query empty; API log `/settle` 200 x3 |
+| Stock deducted once per sold line (movement type 4 per sale, references the Sale) | `StockMovements` |
+| Manual kitchen release for all 3 rounds (worker disabled, so manual): rounds Released 11:11:14, 11:12:48, 11:12:51; items `KitchenStatus` 1 (Pending) | `RestoOrderRounds`; API log `/rounds/{id}/release` 200 x3 |
+| Every API call in that window answered 200/201 | API log |
+| Registers/sessions now: 2 open sessions (the Cashier's from 2026-10-18 and the owner's from 2026-10-21 02:35 UTC) | `RegisterSessions` |
+
+Not exercised in that session (no data): kitchen notes (all NULL), quantity 2, line discounts and approval, split tender, the 0-stock "Out of stock" product, stock shortage at settlement, the Cashier role, the lost-response checks L1-L9, role checks, the recovery page, closed session, reload-resume of an open order, Bill-Out (flag still off).
+
 ## Worker isolation (before any automatic release)
 Verified by code reading: the worker visits every Active tenant in the platform database; no allow-list exists. **Automatic release is NOT enabled.** See §C of the instructions for the options (small allow-list change recommended; needs your go).
 
@@ -72,13 +94,13 @@ Verified by code reading: the worker visits every Active tenant in the platform 
 | # | Check | Result | Evidence |
 |---|---|---|---|
 | A.6 | First login, Restaurant navigation, branch, order types, register + session, catalog | pending (needs the registered tenant) | |
-| 3.2 (4–9) | Setup | pending | |
-| 3.3 (10–13) | Ordering | pending | |
+| 3.2 (4–9) | Setup | PARTIAL | Pay-as-you-order on; tables 3, station Kitchen, modifier group Add ons (Nata, Cheese) attached and used in orders; stock set up via an adjustment. Not shown: duplicate-name rejection, second station + bulk assign, required Size group, Manager read-only view (SQL + API log; UI by the owner's report) |
+| 3.3 (10–13) | Ordering | PARTIAL | Item 10 with options: orders created with modifier selections (SQL + API log). Not shown: kitchen note, quantity 2, reload-resume, remove line/start over, discount approval, Not-orderable/Out-of-stock states |
 | L1/L2 | Add-item lost answer / dropped request | pending | |
-| 3.4 (15–17) | Cash, split tender, stock shortage and hold | pending | |
+| 3.4 (15–17) | Cash, split tender, stock shortage and hold | PARTIAL | 15 cash payment: PASS on SQL + API log (3 sales, change correct, one stock movement per line, no duplicate keys; proxy log unavailable). 16 split tender and 17 stock shortage/hold: NOT RUN |
 | L3–L6 | Payment lost answer variants | pending | |
 | L7/L8 | Order changed elsewhere / held request vs unconfirmed edit | pending | |
-| 22 (manual) | Manual kitchen release (worker disabled) | pending | |
+| 22 (manual) | Manual kitchen release (worker disabled) | PASS (3/3 rounds) | SQL (rounds Released) + API log (`/release` 200 x3); proxy log unavailable; Release-answer-lost (L9) still pending |
 | L9 | Release answer lost | pending | |
 | 23 | Recovery page | pending | |
 | 24 | Closed session | pending | |

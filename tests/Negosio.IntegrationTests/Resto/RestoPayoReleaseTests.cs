@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Negosio.Api.Hosting;
 using Negosio.Application.Abstractions;
 using Negosio.Application.Common;
-using Negosio.Application.Resto;
+using Negosio.Resto;
 using Negosio.Application.Sales;
 using Negosio.Domain.Enums;
 using Negosio.IntegrationTests.Infrastructure;

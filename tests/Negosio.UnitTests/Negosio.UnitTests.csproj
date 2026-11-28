@@ -22,6 +22,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Negosio.Application\Negosio.Application.csproj" />
     <ProjectReference Include="..\..\src\Negosio.Domain\Negosio.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Negosio.Resto\Negosio.Resto.csproj" />
   </ItemGroup>
 
 </Project>

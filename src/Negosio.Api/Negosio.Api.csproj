@@ -10,6 +10,7 @@
     <ProjectReference Include="..\Negosio.Application\Negosio.Application.csproj" />
     <ProjectReference Include="..\Negosio.Infrastructure\Negosio.Infrastructure.csproj" />
     <ProjectReference Include="..\Negosio.Domain\Negosio.Domain.csproj" />
+    <ProjectReference Include="..\Negosio.Resto\Negosio.Resto.csproj" />
   </ItemGroup>
 
   <ItemGroup>

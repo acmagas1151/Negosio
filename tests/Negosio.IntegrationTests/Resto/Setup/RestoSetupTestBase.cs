@@ -4,7 +4,7 @@ using System.Text.Json;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Negosio.Application.Pos;
-using Negosio.Application.Resto;
+using Negosio.Resto;
 using Negosio.Domain.Enums;
 using Negosio.IntegrationTests.Infrastructure;
 

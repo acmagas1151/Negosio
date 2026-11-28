@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using FluentAssertions;
 using Negosio.Application.Common;
 using Negosio.Application.Inventory;
-using Negosio.Application.Resto;
+using Negosio.Resto;
 using Negosio.Domain.Enums;
 using Negosio.IntegrationTests.Infrastructure;
 

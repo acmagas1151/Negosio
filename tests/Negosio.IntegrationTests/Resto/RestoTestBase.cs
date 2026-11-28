@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Negosio.Application.Catalog;
 using Negosio.Application.Pos;
 using Negosio.Application.Auth;
-using Negosio.Application.Resto;
+using Negosio.Resto;
 using Negosio.Domain.Entities;
 using Negosio.Domain.Enums;
 using Negosio.IntegrationTests.Infrastructure;

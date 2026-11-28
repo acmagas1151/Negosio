@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Negosio.Application.Branches;
 using Negosio.Application.Common;
-using Negosio.Application.Resto;
+using Negosio.Resto;
 using Negosio.Domain.Enums;
 using Negosio.IntegrationTests.Infrastructure;
 using Xunit;

@@ -138,7 +138,7 @@ public class RestoReportsTests : RestoReportTestBase
         order = await AddRoundAsync(order);
         order = await AddItemWithAsync(order, order.Rounds.Single().Id, setup, 1m, Array.Empty<Guid>());
         var key = Guid.NewGuid();
-        var body = new Negosio.Application.Resto.SettleRestoOrderRequest(
+        var body = new Negosio.Resto.SettleRestoOrderRequest(
             order.RowVersion, key, setup.SessionId,
             new[] { new Negosio.Application.Pos.CheckoutPaymentInput(PaymentMethod.Cash, ReceivedAmount: 500m) });
         (await Client.PostAsJsonAsync($"/api/resto/orders/{order.Id}/settle", body)).EnsureSuccessStatusCode();
@@ -352,7 +352,7 @@ public class RestoReportsTests : RestoReportTestBase
         order = await AddRoundAsync(order);
         var round = order.Rounds.Single().Id;
         var response = await Client.PostAsJsonAsync($"/api/resto/orders/{order.Id}/items",
-            new Negosio.Application.Resto.AddRestoItemRequest(order.RowVersion, round, second, 3m, w.Setup.StationId,
+            new Negosio.Resto.AddRestoItemRequest(order.RowVersion, round, second, 3m, w.Setup.StationId,
                 Array.Empty<Guid>(), null, null, null));
         response.EnsureSuccessStatusCode();
         order = await GetOrderAsync(order.Id);
