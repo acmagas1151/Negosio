@@ -1,6 +1,15 @@
 # Handover Summary
 
-_Updated: 2026-10-21 — branch `resto_pos_m7_stage2` @ `7b4aad2` plus a large UNCOMMITTED working tree (see "Where we are"). The chronological detail for each piece of work is further down; the top sections below are the current picture._
+_Updated: 2026-11-30 — read "CURRENT STATE (2026-11-30)" first; it supersedes every older status section below (they are kept as history)._
+
+## CURRENT STATE (2026-11-30) - read this first
+* **Git:** Resto module extraction (Steps 1-4 of `docs/superpowers/plans/2026-10-24-negosio-module-extraction.md`) committed as `e334421` on `refactor/resto-module`, fast-forward merged into `master`, and **pushed** (`origin/master` and `origin/refactor/resto-module`). Nothing uncommitted. Verification for that commit: solution build clean, unit 277/277 re-run; full suite on the same tree 277 unit + 598 integration, 0 failed (recorded 2026-10-24 in the plan, section 0.7). Steps 5-10 not started (7 and 9 off the intended path).
+* **Remote:** `origin` is now `https://acmagas1151@github.com/acmagas1151/Negosio.git` (the cached Windows credential for the work account `nuvanthonyagas` has no write access; the username in the URL makes Git Credential Manager use `acmagas1151`).
+* **Local databases wiped (2026-11-28, at the owner's request, no backup):** all 71 `Negosio*` databases on `(localdb)\MSSQLLocalDB` were dropped - every old tenant DB, the orphans, `M7 Acceptance Cafe` and its logins, `Negosio_Platform_SDDVerify` and leftover `Negosio_Test_*` DBs. `Negosio_Platform` was recreated empty from its 3 migrations. Kept: `Negosio_Tenant_DesignTime` (EF design-time scratch DB). Everything below that mentions the 40 old tenants, the acceptance tenant or their credentials is obsolete.
+* **New tenant:** `Kate's Hardware` (Retail, tenant `4D0B8C16-051A-48B7-B0E6-F04949319A75`, DB `Negosio.KatesHardware_01_4D0B8C16`, branch `Main` / code `01`), registered by the owner through the sign-up page. Seeded with sample hardware data directly in SQL (`docs/superpowers/plans/sql/seed-kates-hardware.sql`, single transaction, refuses to run on a non-empty catalog; tenant/branch/owner IDs hard-coded at the top): 8 categories, 40 products (34 simple + 6 with 17 variants), 51 variants with SKU/cost/selling price (PHP), opening stock + reorder level at Main with an `OpeningStock` movement each ("Opening stock (sample data)"). Latex Paint Sky Blue is deliberately below its reorder level. Not yet checked in the UI by Claude.
+* **Startup migrations:** with only freshly registered tenants, the old "never start with `MigrateOnStartup=true`" danger no longer applies (startup brings the platform DB and every registered tenant to the latest schema). The PAYO release worker is still untested; it was started disabled (`Resto__Reconciliation__Enabled=false`).
+* **Dev stack** (API :5170, fault proxy :5171, web :5173 with `VITE_API_BASE_URL=http://localhost:5171`) ran as background tasks of the previous Claude session and is **stopped**. Start commands: `docs/superpowers/plans/2026-10-18-resto-m7-dev-preflight-and-real-api-acceptance.md` section A.4.
+* **Restaurant real-API acceptance** remains paused and would need a new Food & Beverage tenant (the acceptance tenant was dropped).
 
 ## Project Context
 
@@ -8,7 +17,7 @@ _Updated: 2026-10-21 — branch `resto_pos_m7_stage2` @ `7b4aad2` plus a large U
 - **Tech stack:**
   - Backend: .NET 9 / ASP.NET Core Web API / EF Core 9 / SQL Server (LocalDB). Modular monolith: `Api → Infrastructure → Application → Domain`. Database-per-tenant (separate Platform DB + one DB per tenant, per-request connection routing). JWT auth with role-based policies (Owner/Admin/Manager/Cashier/InventoryStaff/KitchenStaff/Viewer). Currency fixed to PHP.
   - Frontend: React 19 / TypeScript (strict) / Vite / React Router 7 / TanStack Query v5 / Tailwind v4 / Recharts.
-- **Working directory:** `C:\Users\Ace\Documents\Negosio`. Git repo on branch `resto_pos_m7_stage2` (5 commits ahead of `master`: M6 `f093009`, flake note `018805a`, M7 Stage 1 `4359dd3` `2458330` `7b4aad2`; none pushed) with ~146 uncommitted paths.
+- **Working directory:** `C:\Users\Ace\Documents\Negosio`. Main line `master` (pushed); see "CURRENT STATE" above.
 - **Full project history** lives in `C:\Users\Ace\Desktop\negosio-status.md` (phases #1–#19). This file covers only the most recent work in depth.
 
 ## COMMITTED AND MERGED (2026-10-24) - supersedes every "uncommitted" statement below
