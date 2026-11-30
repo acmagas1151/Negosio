@@ -599,34 +599,15 @@ public sealed partial class ReportsService : IReportsService
     {
         RequireAuthenticated();
         var tenantId = _currentUser.TenantId;
-        var branchFilter = await _branchAccess.ResolveListFilterAsync(query.BranchId, cancellationToken);
         var todayLocal = DateOnly.FromDateTime(DateTime.UtcNow + ReportPeriodResolver.BusinessOffset);
 
         // Deliveries only. The schedule table is now shared with pickups (discriminated by Method), so
         // this filter is what keeps the shipped delivery report meaning exactly what it meant before
         // pickups existed. The pickup and combined views are a separate task.
-        var receipts = _db.DeliveryReceipts.AsNoTracking()
-            .Where(d => d.TenantId == tenantId && d.SaleId != null && d.Method == FulfillmentMethod.Delivery);
-        if (branchFilter is { } b)
-        {
-            receipts = receipts.Where(d => d.BranchId == b);
-        }
-
         var (effectiveFrom, effectiveTo, effectiveStatus, overdueOnly) = ResolveDeliveryPreset(query, todayLocal);
-        if (effectiveFrom is { } from) receipts = receipts.Where(d => d.ScheduledDate >= from);
-        if (effectiveTo is { } to) receipts = receipts.Where(d => d.ScheduledDate <= to);
-        if (effectiveStatus is { } status) receipts = receipts.Where(d => d.Status == status);
-        if (overdueOnly) receipts = receipts.Where(d => d.Status == FulfillmentStatus.Pending && d.ScheduledDate < todayLocal);
-
-        if (!string.IsNullOrWhiteSpace(query.Search))
-        {
-            var term = query.Search.Trim();
-            receipts = receipts.Where(d =>
-                (d.RelatedSaleNumber != null && d.RelatedSaleNumber.Contains(term)) ||
-                d.RecipientName.Contains(term) ||
-                (d.DeliveryAddress != null && d.DeliveryAddress.Contains(term)) ||
-                (d.ContactNumber != null && d.ContactNumber.Contains(term)));
-        }
+        var receipts = await FilteredFulfillmentReceiptsAsync(
+            FulfillmentMethod.Delivery, query.BranchId, effectiveFrom, effectiveTo, effectiveStatus, overdueOnly,
+            query.Search, todayLocal, cancellationToken);
 
         var joined =
             from dr in receipts
@@ -701,30 +682,12 @@ public sealed partial class ReportsService : IReportsService
     {
         RequireAuthenticated();
         var tenantId = _currentUser.TenantId;
-        var branchFilter = await _branchAccess.ResolveListFilterAsync(query.BranchId, cancellationToken);
         var todayLocal = DateOnly.FromDateTime(DateTime.UtcNow + ReportPeriodResolver.BusinessOffset);
 
-        var receipts = _db.DeliveryReceipts.AsNoTracking()
-            .Where(d => d.TenantId == tenantId && d.SaleId != null && d.Method == FulfillmentMethod.Pickup);
-        if (branchFilter is { } b)
-        {
-            receipts = receipts.Where(d => d.BranchId == b);
-        }
-
         var (effectiveFrom, effectiveTo, effectiveStatus, overdueOnly) = ResolvePickupPreset(query, todayLocal);
-        if (effectiveFrom is { } from) receipts = receipts.Where(d => d.ScheduledDate >= from);
-        if (effectiveTo is { } to) receipts = receipts.Where(d => d.ScheduledDate <= to);
-        if (effectiveStatus is { } status) receipts = receipts.Where(d => d.Status == status);
-        if (overdueOnly) receipts = receipts.Where(d => d.Status == FulfillmentStatus.Pending && d.ScheduledDate < todayLocal);
-
-        if (!string.IsNullOrWhiteSpace(query.Search))
-        {
-            var term = query.Search.Trim();
-            receipts = receipts.Where(d =>
-                (d.RelatedSaleNumber != null && d.RelatedSaleNumber.Contains(term)) ||
-                d.RecipientName.Contains(term) ||
-                (d.ContactNumber != null && d.ContactNumber.Contains(term)));
-        }
+        var receipts = await FilteredFulfillmentReceiptsAsync(
+            FulfillmentMethod.Pickup, query.BranchId, effectiveFrom, effectiveTo, effectiveStatus, overdueOnly,
+            query.Search, todayLocal, cancellationToken);
 
         var joined =
             from dr in receipts
@@ -884,6 +847,49 @@ public sealed partial class ReportsService : IReportsService
     }
 
     // ---- shared filtering ----
+
+    /// <summary>The schedule-side filter shared by the Delivery/Pickup reports and their exports: tenant,
+    /// method, linked to a sale, branch access (Manager forced to own branch), scheduled-date range
+    /// (inclusive business dates), status, overdue-only and free-text search. The not-voided Sale join
+    /// stays with each caller.</summary>
+    private async Task<IQueryable<DeliveryReceipt>> FilteredFulfillmentReceiptsAsync(
+        FulfillmentMethod method, Guid? requestedBranchId, DateOnly? from, DateOnly? to, FulfillmentStatus? status,
+        bool overdueOnly, string? search, DateOnly todayLocal, CancellationToken cancellationToken)
+    {
+        var tenantId = _currentUser.TenantId;
+        var branchFilter = await _branchAccess.ResolveListFilterAsync(requestedBranchId, cancellationToken);
+
+        var receipts = _db.DeliveryReceipts.AsNoTracking()
+            .Where(d => d.TenantId == tenantId && d.SaleId != null && d.Method == method);
+        if (branchFilter is { } b)
+        {
+            receipts = receipts.Where(d => d.BranchId == b);
+        }
+
+        if (from is { } fromDate) receipts = receipts.Where(d => d.ScheduledDate >= fromDate);
+        if (to is { } toDate) receipts = receipts.Where(d => d.ScheduledDate <= toDate);
+        if (status is { } statusValue) receipts = receipts.Where(d => d.Status == statusValue);
+        if (overdueOnly) receipts = receipts.Where(d => d.Status == FulfillmentStatus.Pending && d.ScheduledDate < todayLocal);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            // Delivery search also matches the address (a pickup has none) — unchanged from the two
+            // reports' original inline filters.
+            receipts = method == FulfillmentMethod.Delivery
+                ? receipts.Where(d =>
+                    (d.RelatedSaleNumber != null && d.RelatedSaleNumber.Contains(term)) ||
+                    d.RecipientName.Contains(term) ||
+                    (d.DeliveryAddress != null && d.DeliveryAddress.Contains(term)) ||
+                    (d.ContactNumber != null && d.ContactNumber.Contains(term)))
+                : receipts.Where(d =>
+                    (d.RelatedSaleNumber != null && d.RelatedSaleNumber.Contains(term)) ||
+                    d.RecipientName.Contains(term) ||
+                    (d.ContactNumber != null && d.ContactNumber.Contains(term)));
+        }
+
+        return receipts;
+    }
 
     private async Task<IQueryable<Sale>> BaseSalesAsync(ReportFilter filter, CancellationToken cancellationToken)
     {

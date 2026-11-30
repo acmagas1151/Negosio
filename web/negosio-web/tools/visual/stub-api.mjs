@@ -54,6 +54,7 @@ const overview = {
 
 let lastPermissionsBody = null
 const unknown = []
+const exportState = { mode: 'ok', log: [] }
 
 http.createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*')
@@ -138,6 +139,36 @@ http.createServer(async (req, res) => {
     return send([{ productVariantId: 'v1', productName: 'Chicken Inasal', variantName: null, sku: 'SKU-1', categoryName: 'Mains', quantitySold: 6, salesAmount: 1320 }])
   }
   if (url === '/api/reports/categories') return send([{ categoryId: 'cat1', categoryName: 'Mains', quantitySold: 14, salesAmount: 1140, percentageOfSales: 100 }])
+
+  // ---- Report exports (STUB): returns a tiny placeholder body with the real headers; /__export/<mode> switches
+  // between ok | slow | toolarge | changed | busy | network, /__export-log lists the export requests received. ----
+  if ((ctl = url.match(/^\/__export\/(\w+)$/))) { exportState.mode = ctl[1]; return send({ ok: true }) }
+  if (url === '/__export-log') return send(exportState.log)
+  if (url.startsWith('/api/reports/exports/')) {
+    exportState.log.push(req.url)
+    const q = new URL(req.url, 'http://stub').searchParams
+    const respond = () => {
+      if (exportState.mode === 'toolarge') return send({ code: 'EXPORT_TOO_LARGE', message: 'This export has 25,312 rows; the Excel limit is 20,000. Choose a shorter date range or narrower filters.', traceId: 'stub' }, 422)
+      if (exportState.mode === 'changed') return send({ code: 'EXPORT_DATA_CHANGED', message: 'The report data changed while the export was being prepared. Please try again.', traceId: 'stub' }, 409)
+      if (exportState.mode === 'busy') return send({ code: 'EXPORT_BUSY', message: 'Other exports are being prepared right now. Please try again in a moment.', traceId: 'stub' }, 503)
+      if (exportState.mode === 'network') { req.socket.destroy(); return }
+      const kind = url.split('/').pop()
+      const format = q.get('format')
+      const name = `Negosio_${kind[0].toUpperCase()}${kind.slice(1)}_${q.get('fromDate')}_to_${q.get('toDate')}.${format}`
+      res.setHeader('Content-Type', format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      res.setHeader('Content-Disposition', `attachment; filename=${name}; filename*=UTF-8''${name}`)
+      res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition')
+      res.writeHead(200)
+      res.end('stub-file')
+    }
+    if (exportState.mode === 'slow') { setTimeout(respond, 2500); return }
+    return respond()
+  }
+  if (url === '/api/reports/deliveries') {
+    return send({ page: paged([]), totals: { totalSchedules: 0, distinctSalesCount: 0, freeDeliverySalesCount: 0, chargedDeliverySalesCount: 0, totalDeliveryCharges: 0, averageDeliveryChargePerSale: 0 } })
+  }
+  if (url === '/api/reports/pickup') return send({ page: paged([]), totals: { totalSchedules: 0, distinctSalesCount: 0 } })
+  if (url === '/api/reports/delivery-fulfillment') return send({ page: paged([]), totals: { totalSales: 0, totalDeliveryCharges: 0 } })
 
   unknown.push(`${req.method} ${req.url}`)
   console.log('UNSTUBBED', req.method, req.url)

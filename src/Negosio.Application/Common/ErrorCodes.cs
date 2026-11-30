@@ -162,4 +162,10 @@ public static class ErrorCodes
     public const string ReplacementDetailsRequired = "REPLACEMENT_DETAILS_REQUIRED";
     public const string PickupQuantityExceedsAvailable = "PICKUP_QUANTITY_EXCEEDS_AVAILABLE";
     public const string PickupScheduleDateInPast = "PICKUP_SCHEDULE_DATE_IN_PAST";
+
+    // ---- Report exports ----
+    public const string ExportRangeInvalid = "EXPORT_RANGE_INVALID";
+    public const string ExportTooLarge = "EXPORT_TOO_LARGE";
+    public const string ExportDataChanged = "EXPORT_DATA_CHANGED";
+    public const string ExportBusy = "EXPORT_BUSY";
 }

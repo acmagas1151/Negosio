@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Mvc;
 using Negosio.Api.Authorization;
 using Negosio.Application.Common;
 using Negosio.Application.Reports;
+using Negosio.Application.Reports.Export;
+using Negosio.Domain.Enums;
 
 namespace Negosio.Api.Controllers;
 
@@ -17,10 +19,39 @@ namespace Negosio.Api.Controllers;
 public sealed class ReportsController : ControllerBase
 {
     private readonly IReportsService _reports;
+    private readonly IReportExportService _exports;
 
-    public ReportsController(IReportsService reports)
+    public ReportsController(IReportsService reports, IReportExportService exports)
     {
         _reports = reports;
+        _exports = exports;
+    }
+
+    // ---- Exports (same policy and service-level scoping as the reports they export) ----
+
+    [HttpGet("exports/sales")]
+    [Produces(ReportExportService.XlsxContentType, ReportExportService.PdfContentType)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ExportSales([FromQuery] SalesExportQuery query, CancellationToken cancellationToken)
+        => ToFile(await _exports.ExportSalesAsync(query, cancellationToken));
+
+    [HttpGet("exports/deliveries")]
+    [Produces(ReportExportService.XlsxContentType, ReportExportService.PdfContentType)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ExportDeliveries([FromQuery] FulfillmentExportQuery query, CancellationToken cancellationToken)
+        => ToFile(await _exports.ExportFulfillmentAsync(FulfillmentMethod.Delivery, query, cancellationToken));
+
+    [HttpGet("exports/pickups")]
+    [Produces(ReportExportService.XlsxContentType, ReportExportService.PdfContentType)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ExportPickups([FromQuery] FulfillmentExportQuery query, CancellationToken cancellationToken)
+        => ToFile(await _exports.ExportFulfillmentAsync(FulfillmentMethod.Pickup, query, cancellationToken));
+
+    private FileContentResult ToFile(ReportExportFile file)
+    {
+        // Business data: never cached by the browser or an intermediary.
+        Response.Headers.CacheControl = "no-store";
+        return File(file.Content, file.ContentType, file.FileName);
     }
 
     [HttpGet("overview")]

@@ -10,6 +10,7 @@ using Negosio.Application.Platform;
 using Negosio.Application.Pos;
 using Negosio.Application.Registers;
 using Negosio.Application.Reports;
+using Negosio.Application.Reports.Export;
 using Negosio.Application.Sales;
 using Negosio.Application.Settings;
 using Negosio.Application.Staff;
@@ -78,7 +79,15 @@ public static class DependencyInjection
 
         // Reports
         services.AddScoped<IReportPeriodResolver, ReportPeriodResolver>();
-        services.AddScoped<IReportsService, ReportsService>();
+        services.AddScoped<ReportsService>();
+        services.AddScoped<IReportsService>(sp => sp.GetRequiredService<ReportsService>());
+
+        // Report exports: the data source is the same scoped ReportsService instance (it reuses the
+        // report's private building blocks); renderers are registered by Infrastructure.
+        services.AddOptions<ReportExportOptions>();
+        services.AddScoped<IReportExportDataSource>(sp => sp.GetRequiredService<ReportsService>());
+        services.AddScoped<IReportExportService, ReportExportService>();
+        services.AddSingleton<ReportExportGate>();
 
         return services;
     }

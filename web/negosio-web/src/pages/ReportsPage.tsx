@@ -1,22 +1,25 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Banknote, Calculator, Receipt, TrendingUp, Undo2 } from 'lucide-react'
+import { Banknote, Calculator, Download, Receipt, TrendingUp, Undo2 } from 'lucide-react'
 import { reportsApi } from '../api/reports'
 import { useAuth } from '../auth/AuthContext'
 import { useReportFilters } from '../hooks/useReportFilters'
 import { formatMoney, formatQty } from '../lib/format'
+import { manilaToday, resolvePeriodDates } from '../lib/reportExport'
 import { DashboardLayout } from '../components/layout/DashboardLayout'
 import { ReportFilterBar } from '../components/reports/ReportFilterBar'
 import { SalesTrendChart } from '../components/reports/SalesTrendChart'
 import { PaymentMethodBreakdown } from '../components/reports/PaymentMethodBreakdown'
 import { TopProductsTable } from '../components/reports/TopProductsTable'
 import { CategoryPerformanceTable } from '../components/reports/CategoryPerformanceTable'
-import { Card, ErrorState, MetricCard, SkeletonCard } from '../components/ui'
+import { ExportReportDialog } from '../components/reports/ExportReportDialog'
+import { Button, Card, ErrorState, MetricCard, SkeletonCard } from '../components/ui'
 
 export default function ReportsPage() {
   const { user } = useAuth()
   const filters = useReportFilters()
   const [top, setTop] = useState<10 | 20>(10)
+  const [exportOpen, setExportOpen] = useState(false)
 
   // Owner/Admin can pick a branch (or "All branches"); a Manager's data is already forced
   // server-side to their own branch, so showing them a picker that quietly does nothing would
@@ -44,10 +47,33 @@ export default function ReportsPage() {
   return (
     <DashboardLayout title="Reports">
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-text-primary">Reports</h1>
-          <p className="mt-1 text-sm text-text-secondary">Track sales and business performance.</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-text-primary">Reports</h1>
+            <p className="mt-1 text-sm text-text-secondary">Track sales and business performance.</p>
+          </div>
+          <Button
+            variant="secondary"
+            leadingIcon={<Download className="size-4" aria-hidden="true" />}
+            onClick={() => setExportOpen(true)}
+          >
+            Export
+          </Button>
         </div>
+
+        {exportOpen && (
+          <ExportReportDialog
+            kind="sales"
+            canPickBranch={showBranchFilter}
+            onClose={() => setExportOpen(false)}
+            initial={{
+              ...resolvePeriodDates(filters.period, filters.fromDate, filters.toDate, manilaToday()),
+              branchId: filters.branchId,
+              registerId: filters.registerId,
+              cashierId: filters.cashierId,
+            }}
+          />
+        )}
 
         <ReportFilterBar filters={filters} showBranchFilter={showBranchFilter} />
 

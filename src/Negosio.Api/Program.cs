@@ -54,7 +54,9 @@ var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<st
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
     .WithOrigins(corsOrigins)
     .AllowAnyHeader()
-    .AllowAnyMethod()));
+    .AllowAnyMethod()
+    // Report exports: lets the web app read the server's download file name.
+    .WithExposedHeaders("Content-Disposition")));
 
 var app = builder.Build();
 

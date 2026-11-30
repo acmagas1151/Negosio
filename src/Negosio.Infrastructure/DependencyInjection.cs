@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Negosio.Application.Abstractions;
+using Negosio.Application.Reports.Export;
+using Negosio.Infrastructure.Reports.Export;
 using Negosio.Infrastructure.Persistence;
 using Negosio.Infrastructure.Security;
 using Negosio.Infrastructure.Tenancy;
@@ -49,6 +51,11 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(JwtOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
+
+        // ---- Report exports (Excel / PDF rendering; data comes from the Application report service) ----
+        services.Configure<ReportExportOptions>(configuration.GetSection(ReportExportOptions.SectionName));
+        services.AddSingleton<IReportExcelRenderer, ExcelReportRenderer>();
+        services.AddSingleton<IReportPdfRenderer, PdfReportRenderer>();
 
         services.TryAddSingletonTimeProvider();
         services.AddSingleton<IPasswordHasher, PasswordHasherAdapter>();

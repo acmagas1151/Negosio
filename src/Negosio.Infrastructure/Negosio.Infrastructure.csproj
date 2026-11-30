@@ -12,6 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.0">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
@@ -22,7 +23,14 @@
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="9.0.0" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="9.0.0" />
     <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" Version="9.0.0" />
+    <PackageReference Include="PDFsharp-MigraDoc" Version="6.2.2" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.2.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Noto Sans (SIL OFL 1.1, see Reports/Export/Fonts/OFL.txt) for PDF exports: contains the peso sign. -->
+    <EmbeddedResource Include="Reports\Export\Fonts\NotoSans-Regular.ttf" LogicalName="Negosio.Fonts.NotoSans-Regular.ttf" />
+    <EmbeddedResource Include="Reports\Export\Fonts\NotoSans-Bold.ttf" LogicalName="Negosio.Fonts.NotoSans-Bold.ttf" />
   </ItemGroup>
 
 </Project>

@@ -35,6 +35,9 @@ GET    /api/reports/cashier-performance  [policy:ReportsView]  Reports.CashierPe
 GET    /api/reports/categories  [policy:ReportsView]  Reports.Categories
 GET    /api/reports/deliveries  [policy:ReportsView]  Reports.Deliveries
 GET    /api/reports/delivery-fulfillment  [policy:ReportsView]  Reports.DeliveryFulfillment
+GET    /api/reports/exports/deliveries  [policy:ReportsView]  Reports.ExportDeliveries
+GET    /api/reports/exports/pickups  [policy:ReportsView]  Reports.ExportPickups
+GET    /api/reports/exports/sales  [policy:ReportsView]  Reports.ExportSales
 GET    /api/reports/overview  [policy:ReportsView]  Reports.Overview
 GET    /api/reports/pickup  [policy:ReportsView]  Reports.Pickups
 GET    /api/reports/register-performance  [policy:ReportsView]  Reports.RegisterPerformance

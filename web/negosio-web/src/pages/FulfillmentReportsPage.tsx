@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   Banknote,
+  Download,
   Gift,
   PackageCheck,
   PackageOpen,
@@ -18,7 +19,10 @@ import type {
   PickupReportPreset,
   SaleFulfillmentStatus,
 } from '../api/types'
+import { useAuth } from '../auth/AuthContext'
 import { usePagedQuery } from '../hooks/usePagedQuery'
+import { fulfillmentExportDefaults, manilaToday } from '../lib/reportExport'
+import { ExportReportDialog } from '../components/reports/ExportReportDialog'
 import { formatDeliveryCharge, formatMoney } from '../lib/format'
 import {
   SALE_FULFILLMENT_STATUS_LABELS,
@@ -28,6 +32,7 @@ import { FulfillmentStatusBadge } from '../components/sales/FulfillmentStatusBad
 import { DashboardLayout } from '../components/layout/DashboardLayout'
 import {
   Badge,
+  Button,
   EmptyState,
   ErrorState,
   MetricCard,
@@ -99,6 +104,10 @@ export default function FulfillmentReportsPage() {
   }
 
   const [deliveryView, setDeliveryView] = useState<'schedule' | 'fulfillment'>('schedule')
+  const [exportOpen, setExportOpen] = useState(false)
+  const { user } = useAuth()
+  // Owner/Admin choose a branch in the export; a Manager's export is forced to their own branch server-side.
+  const canPickBranch = user?.role === 'Owner' || user?.role === 'Admin'
 
   const branchesQuery = useQuery({
     queryKey: ['branches', 'fulfillment-reports-filter'],
@@ -177,15 +186,48 @@ export default function FulfillmentReportsPage() {
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-bold text-text-primary">Fulfillment Reports</h1>
-          <div className="flex gap-1 rounded-lg border border-border-strong bg-surface-subtle p-1">
-            <TabButton active={tab === 'deliveries'} onClick={() => setTab('deliveries')}>
-              Deliveries
-            </TabButton>
-            <TabButton active={tab === 'pickups'} onClick={() => setTab('pickups')}>
-              Pickups
-            </TabButton>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex gap-1 rounded-lg border border-border-strong bg-surface-subtle p-1">
+              <TabButton active={tab === 'deliveries'} onClick={() => setTab('deliveries')}>
+                Deliveries
+              </TabButton>
+              <TabButton active={tab === 'pickups'} onClick={() => setTab('pickups')}>
+                Pickups
+              </TabButton>
+            </div>
+            {/* The Sale fulfillment view has no date basis, so it has no export. */}
+            {(tab === 'pickups' || deliveryView === 'schedule') && (
+              <Button
+                variant="secondary"
+                leadingIcon={<Download className="size-4" aria-hidden="true" />}
+                onClick={() => setExportOpen(true)}
+              >
+                Export
+              </Button>
+            )}
           </div>
         </div>
+
+        {exportOpen && (
+          <ExportReportDialog
+            kind={tab === 'pickups' ? 'pickups' : 'deliveries'}
+            canPickBranch={canPickBranch}
+            onClose={() => setExportOpen(false)}
+            initial={
+              tab === 'pickups'
+                ? {
+                    ...fulfillmentExportDefaults(pickup.filters.preset, manilaToday()),
+                    branchId: pickup.filters.branchId,
+                    search: pickup.search || undefined,
+                  }
+                : {
+                    ...fulfillmentExportDefaults(schedule.filters.preset, manilaToday()),
+                    branchId: schedule.filters.branchId,
+                    search: schedule.search || undefined,
+                  }
+            }
+          />
+        )}
 
         {tab === 'deliveries' && (
           <div className="space-y-5">

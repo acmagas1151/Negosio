@@ -1,5 +1,6 @@
-import { apiRequest } from './client'
+import { apiDownload, apiRequest } from './client'
 import { qs } from './query-string'
+import type { ExportFormat } from '../lib/reportExport'
 import type {
   BranchPerformanceResultDto,
   CashierPerformanceResultDto,
@@ -8,6 +9,7 @@ import type {
   DeliveryFulfillmentReportResultDto,
   DeliveryReportParams,
   DeliveryReportResultDto,
+  FulfillmentStatus,
   PagedResult,
   PickupReportParams,
   PickupReportResultDto,
@@ -52,4 +54,34 @@ export const reportsApi = {
 
   cashierPerformance: (params: ReportFilterParams) =>
     apiRequest<CashierPerformanceResultDto>(`/api/reports/cashier-performance${qs({ ...params })}`),
+
+  // ---- Exports (server-generated .xlsx / .pdf; same scoping and filters as the on-screen reports) ----
+
+  exportSales: (params: SalesExportParams, signal?: AbortSignal) =>
+    apiDownload(`/api/reports/exports/sales${qs({ ...params })}`, signal),
+
+  exportDeliveries: (params: FulfillmentExportParams, signal?: AbortSignal) =>
+    apiDownload(`/api/reports/exports/deliveries${qs({ ...params })}`, signal),
+
+  exportPickups: (params: FulfillmentExportParams, signal?: AbortSignal) =>
+    apiDownload(`/api/reports/exports/pickups${qs({ ...params })}`, signal),
+}
+
+export interface SalesExportParams {
+  format: ExportFormat
+  period: 'Custom'
+  fromDate: string
+  toDate: string
+  branchId?: string
+  registerId?: string
+  cashierId?: string
+}
+
+export interface FulfillmentExportParams {
+  format: ExportFormat
+  fromDate: string
+  toDate: string
+  branchId?: string
+  status?: FulfillmentStatus
+  search?: string
 }

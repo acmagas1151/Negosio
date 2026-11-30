@@ -44,6 +44,45 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
   onUnauthorized = handler
 }
 
+export interface DownloadResult {
+  blob: Blob
+  /** The server's Content-Disposition header (exposed via CORS), or null if the browser can't read it. */
+  contentDisposition: string | null
+}
+
+/** GET a file (report export). Same auth and 401 handling as apiRequest; a non-2xx response is parsed as the
+ * normal JSON error envelope and thrown as ApiError. Aborting the signal rejects with an AbortError. */
+export async function apiDownload(path: string, signal?: AbortSignal): Promise<DownloadResult> {
+  const headers: Record<string, string> = {}
+  if (authToken) headers['Authorization'] = `Bearer ${authToken}`
+
+  let response: Response
+  try {
+    response = await fetch(`${BASE_URL}${path}`, { method: 'GET', headers, signal })
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') throw error
+    throw new ApiError(0, { code: 'NETWORK_ERROR', message: 'Unable to reach the server. Check your connection and try again.' })
+  }
+
+  if (response.status === 401) {
+    onUnauthorized?.()
+  }
+
+  if (!response.ok) {
+    const isJson = response.headers.get('content-type')?.includes('application/json')
+    const payload = isJson ? await response.json().catch(() => null) : null
+    throw new ApiError(response.status, {
+      code: payload?.code,
+      message: payload?.message ?? `Export failed with status ${response.status}.`,
+      traceId: payload?.traceId,
+      errors: payload?.errors,
+    })
+  }
+
+  const contentDisposition = response.headers.get('content-disposition')
+  return { blob: await response.blob(), contentDisposition }
+}
+
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, signOutOn401 = true } = options
 
